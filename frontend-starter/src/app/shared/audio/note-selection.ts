@@ -93,7 +93,7 @@ export function resizeNotes(pattern: MelodicPattern, ids: ReadonlySet<string>, d
   const length = patternSteps(pattern);
   const resized = selected(pattern, ids).map(note => ({
     ...note,
-    durationSteps: clamp(note.durationSteps + Math.round(deltaSteps), 1, length - note.startStep),
+    durationSteps: clamp(note.durationSteps + Math.round(deltaSteps), Math.min(1, note.durationSteps), length - note.startStep),
   }));
   if (collides(pattern.notes, resized, ids)) {
     return pattern;
@@ -175,6 +175,6 @@ export function notesInBox(pattern: MelodicPattern, fromStep: number, toStep: nu
   const [first, last] = fromStep <= toStep ? [fromStep, toStep] : [toStep, fromStep];
   const [low, high] = lowPitch <= highPitch ? [lowPitch, highPitch] : [highPitch, lowPitch];
   return pattern.notes
-    .filter(note => note.pitch >= low && note.pitch <= high && note.startStep <= last && note.startStep + note.durationSteps - 1 >= first)
+    .filter(note => note.pitch >= low && note.pitch <= high && note.startStep < last + 1 && note.startStep + note.durationSteps > first)
     .map(note => note.id);
 }

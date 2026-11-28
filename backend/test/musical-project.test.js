@@ -140,11 +140,12 @@ test("#65 : chaque instrument de la bibliothèque est accepté", async () => {
 test("M4 : refuse les notes invalides, hors du pattern ou sans instrument", async () => {
   const withNotes = (notes, extra = {}) => [{ id: "mel-1", name: "M", instrument: "bass808", bars: 1, drumRows: [], notes, ...extra }];
   const note = (overrides) => ({ pitch: 33, startStep: 0, durationSteps: 4, velocity: 0.9, ...overrides });
-  for (const bad of [note({ pitch: 128 }), note({ pitch: 33.5 }), note({ startStep: 1.5 }), note({ durationSteps: 0 }), note({ velocity: 1.2 })]) {
+  for (const bad of [note({ pitch: 128 }), note({ pitch: 33.5 }), note({ startStep: -0.5 }), note({ durationSteps: 0 }), note({ velocity: 1.2 })]) {
     assert.ok((await errorsOf(validProject({ patterns: withNotes([bad]) }))).length > 0, JSON.stringify(bad));
   }
   assert.ok((await errorsOf(validProject({ patterns: withNotes([note({ startStep: 14, durationSteps: 4 })]) }))).includes("patterns.0.notes"));
   assert.deepEqual(await errorsOf(validProject({ patterns: withNotes([note({ startStep: 14, durationSteps: 4 })], { bars: 2 }) })), []);
+  assert.deepEqual(await errorsOf(validProject({ patterns: withNotes([note({ startStep: 14.25, durationSteps: 0.375 })]) })), []);
   assert.ok((await errorsOf(validProject({ patterns: withNotes([note({})], { instrument: undefined }) }))).includes("patterns.0.notes"));
   const tooMany = Array.from({ length: PROJECT_LIMITS.maxNotesPerPattern + 1 }, (_, i) => note({ pitch: i % 128, startStep: Math.floor(i / 128) * 4, durationSteps: 1 }));
   assert.ok((await errorsOf(validProject({ patterns: withNotes(tooMany, { bars: 4 }) }))).includes("patterns.0.notes"));

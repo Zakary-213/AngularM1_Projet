@@ -1,5 +1,6 @@
 :host { display: block; }
 .live-panel { display: grid; gap: 16px; padding: clamp(12px, 3vw, 24px); }
+.live-panel.recording { gap: 8px; padding: 8px 0; }
 h2, p { margin: 0; }
 .live-controls, .piano-toolbar, .midi-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 12px 20px; }
 .live-controls { align-items: start; }

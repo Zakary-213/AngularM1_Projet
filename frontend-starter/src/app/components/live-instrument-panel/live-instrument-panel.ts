@@ -1,12 +1,14 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LiveInstrumentService } from '../../shared/audio/live-instrument.service';
 import { LiveMidiService } from '../../shared/audio/live-midi.service';
 import {
   INSTRUMENT_FAMILIES, INSTRUMENT_FAMILY_LABELS, INSTRUMENT_LABELS, INSTRUMENT_RANGES,
-  InstrumentId, instrumentsOfFamily,
+  InstrumentId, InstrumentParams, instrumentsOfFamily,
 } from '../../shared/audio/melodic-pattern';
 import { NOTE_NAMES, SEMITONES_PER_OCTAVE, pitchClass } from '../../shared/audio/pitch/musical-scale';
 import { StudioSessionService } from '../../shared/audio/studio-session.service';
+import { LiveNoteEvent } from '../../shared/audio/note-take';
 
 const WHITE_PITCH_CLASSES = [0, 2, 4, 5, 7, 9, 11];
 const WHITE_CODES = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ'];
@@ -40,7 +42,10 @@ function editableTarget(target: EventTarget | null): boolean {
 export class LiveInstrumentPanelComponent {
   readonly live = inject(LiveInstrumentService);
   readonly midi = inject(LiveMidiService);
-  private readonly instrumentPicker = viewChild.required<ElementRef<HTMLDetailsElement>>('instrumentPicker');
+  readonly recordingInstrument = input<{ instrument: InstrumentId; params: InstrumentParams }>();
+  readonly recordingActive = input(false);
+  readonly noteEvent = output<LiveNoteEvent>();
+  private readonly instrumentPicker = viewChild<ElementRef<HTMLDetailsElement>>('instrumentPicker');
   private readonly piano = viewChild.required<ElementRef<HTMLElement>>('piano');
   readonly instrumentName = computed(() => INSTRUMENT_LABELS[this.live.instrument()]);
   readonly instrumentGroups = INSTRUMENT_FAMILIES.map(family => ({
@@ -75,18 +80,24 @@ export class LiveInstrumentPanelComponent {
 
   constructor() {
     this.live.setInstrument(inject(StudioSessionService).editedMelodicPattern().instrument);
+    this.live.noteEvents.pipe(takeUntilDestroyed()).subscribe(event => this.noteEvent.emit(event));
+    effect(() => {
+      const recording = this.recordingInstrument();
+      if (recording) this.live.setInstrument(recording.instrument, recording.params);
+    });
   }
 
   selectInstrument(instrument: InstrumentId): void {
     this.live.setInstrument(instrument);
     this.octaveShift.set(0);
-    this.instrumentPicker().nativeElement.open = false;
+    this.instrumentPicker()?.nativeElement.removeAttribute('open');
     this.piano().nativeElement.focus({ preventScroll: true });
     void this.live.prepare();
   }
 
   onInstrumentPickerFocusOut(event: FocusEvent): void {
-    const picker = this.instrumentPicker().nativeElement;
+    const picker = this.instrumentPicker()?.nativeElement;
+    if (!picker) return;
     if (event.relatedTarget instanceof Node && !picker.contains(event.relatedTarget)) picker.open = false;
   }
 
@@ -117,9 +128,10 @@ export class LiveInstrumentPanelComponent {
 
   onKeyDown(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || editableTarget(event.target)) return;
-    if (this.instrumentPicker().nativeElement.open) return;
+    if (this.instrumentPicker()?.nativeElement.open) return;
     const piano = this.piano().nativeElement;
     const pianoFocused = event.target instanceof Node && piano.contains(event.target);
+    if (this.recordingInstrument() && !this.recordingActive() && !pianoFocused) return;
     const lowerOctave = event.code === 'PageDown' || (pianoFocused && event.code === 'ArrowDown');
     const raiseOctave = event.code === 'PageUp' || (pianoFocused && event.code === 'ArrowUp');
     if (lowerOctave || raiseOctave) {

@@ -128,6 +128,14 @@ export class UndoHistory<T> {
     return this.future.length > 0;
   }
 
+  get nextUndo(): T | undefined {
+    return this.past.at(-1);
+  }
+
+  get nextRedo(): T | undefined {
+    return this.future.at(-1);
+  }
+
   record(before: T): void {
     this.past.push(before);
     if (this.past.length > this.limit) {

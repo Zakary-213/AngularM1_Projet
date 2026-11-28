@@ -56,7 +56,7 @@ export function renderMix(mix: MixDescription, sampleRate = EXPORT_SAMPLE_RATE, 
   }
   for (let step = 0; step < totalSteps; step++) {
     for (const note of mix.notesAt?.(step) ?? []) {
-      playInstrumentNote(context, graph.trackInputs[note.track], note.instrument, note.pitch, step * stepSeconds, note.durationSteps * stepSeconds, note.velocity, note.params);
+      playInstrumentNote(context, graph.trackInputs[note.track], note.instrument, note.pitch, (step + note.offsetSteps) * stepSeconds, note.durationSteps * stepSeconds, note.velocity, note.params);
     }
   }
   mix.clips.forEach(({ track, clip }) => scheduleClip(context, graph.trackInputs[track], clip, 0));

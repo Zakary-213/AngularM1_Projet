@@ -29,6 +29,7 @@ import {
   InstrumentTrackId,
   MelodicBars,
   MelodicPattern,
+  MidiNote,
   addNote,
   clampParams,
   createDefaultMelodicPatterns,
@@ -36,6 +37,7 @@ import {
   createMelodicPatternId,
   defaultTrackFor,
   moveNote,
+  patternSteps,
   removeNote,
   resizeNote,
   setNoteVelocity,
@@ -83,6 +85,7 @@ import {
   resizeDrumClip,
 } from './arrangement';
 import { LoopRange } from './step-scheduler';
+import { LiveNoteEvent, NoteTake, QuantizeGrid, TakeMode, applyRecordedNotes } from './note-take';
 import { DEFAULT_MASTER_VOLUME, MixerState, TrackId, TrackMix, VocalTrackId, clampMasterVolume, createDefaultMixer, updateTrack } from './track-mix';
 import { DEFAULT_INSTRUMENT_TRACKS, DEFAULT_VOCAL_TRACK, INSTRUMENT_TRACK_NAME_MAX_LENGTH, InstrumentTrack, MAX_STUDIO_TRACKS, MAX_VOCAL_TRACKS, VOCAL_TRACK_NAME_MAX_LENGTH, VocalTrack, studioTracks } from './studio-tracks';
 import { encodeWav, peakLevel, rmsLevel } from './wav-encoder';
@@ -168,6 +171,18 @@ export interface ArrangementSnapshot {
   readonly takeStarts: Readonly<Record<string, number>>;
 }
 
+type StudioSnapshot = ArrangementSnapshot | {
+  readonly patternId: string;
+  readonly notes: readonly MidiNote[];
+  readonly replaced: readonly MidiNote[];
+};
+
+interface RecordedTake {
+  readonly take: NoteTake;
+  readonly anchor: number;
+  readonly track: InstrumentTrackId;
+}
+
 export interface ExportReport {
   readonly seconds: number;
   readonly peakDb: number;
@@ -232,6 +247,17 @@ export class StudioSessionService implements OnDestroy {
   readonly instrumentClips = signal<InstrumentClips>(EMPTY_INSTRUMENT_CLIPS);
   /** Pattern écouté seul en boucle depuis le Piano Roll, ou `null` : lecture normale du morceau. */
   readonly auditionPatternId = signal<string | null>(null);
+  readonly noteRecordingActive = signal(false);
+  readonly noteCountIn = signal<number | null>(null);
+  readonly noteTakeMessage = signal<string | null>(null);
+  readonly noteTakeError = signal<string | null>(null);
+  readonly noteTakePass = signal(1);
+  readonly noteTakeDraft = signal<readonly MidiNote[] | null>(null);
+  readonly noteTakeHeld = signal<readonly MidiNote[]>([]);
+  private readonly recording = signal<RecordedTake | null>(null);
+  private noteRecordingRequest = 0;
+  private readonly lastNoteTake = signal<{ take: NoteTake; notes: readonly MidiNote[] } | null>(null);
+  readonly canQuantizeTake = computed(() => this.lastNoteTake()?.notes === this.editedMelodicPattern().notes);
   /** Pas en surbrillance dans le Piano Roll (pattern affiché), ou -1 s'il ne joue pas. */
   readonly melodicStep = computed(() => {
     if (this.transportState() === 'stopped') {
@@ -239,11 +265,15 @@ export class StudioSessionService implements OnDestroy {
     }
     const pattern = this.editedMelodicPattern();
     const step = Math.max(0, this.songStep());
+    const recording = this.recording();
+    if (recording?.take.original.id === pattern.id) {
+      return this.noteCountIn() === null ? step - recording.anchor : -1;
+    }
     return this.auditionPatternId() === pattern.id ? step % (pattern.bars * STEPS_PER_BAR) : patternStepAt(this.instrumentClips(), pattern, step);
   });
   /** Début de l'instrumentale dans le morceau, en temps (beats) : suit les changements de BPM. */
   readonly instrumentalStartBeat = signal(0);
-  private readonly history = new UndoHistory<ArrangementSnapshot>();
+  private readonly history = new UndoHistory<StudioSnapshot>();
   /** Incrémenté à chaque modification de l'historique, pour rafraîchir les boutons. */
   private readonly historyVersion = signal(0);
   readonly canUndo = computed(() => (this.historyVersion(), this.history.canUndo));
@@ -334,6 +364,7 @@ export class StudioSessionService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stopNoteTake(false);
     this.stopPlayback();
     this.stopLevelMeter();
     this.recorder.release();
@@ -342,7 +373,7 @@ export class StudioSessionService implements OnDestroy {
   }
 
   setBpm(value: number): void {
-    if (isValidBpm(value)) {
+    if (!this.noteRecordingActive() && isValidBpm(value)) {
       this.bpm.set(value);
     }
   }
@@ -588,6 +619,8 @@ export class StudioSessionService implements OnDestroy {
 
   /** Remplace la bibliothèque de patterns mélodiques (ouverture d'un projet). */
   loadMelodicPatterns(patterns: readonly MelodicPattern[]): void {
+    this.stopNoteTake(false);
+    this.lastNoteTake.set(null);
     const safe = patterns.length > 0 ? patterns : createDefaultMelodicPatterns();
     this.melodicPatterns.set(safe);
     this.editedMelodicPatternId.set(safe[0].id);
@@ -704,7 +737,7 @@ export class StudioSessionService implements OnDestroy {
    * Un second appel arrête l'écoute.
    */
   async toggleAudition(): Promise<void> {
-    if (this.micState() !== 'idle') {
+    if (this.micState() !== 'idle' || this.noteRecordingActive()) {
       return;
     }
     const id = this.editedMelodicPattern().id;
@@ -738,6 +771,14 @@ export class StudioSessionService implements OnDestroy {
 
   /** Notes à déclencher à un pas : pattern écouté seul, ou clips des pistes Mélodie et Basse. */
   private notesAt(songStep: number): ScheduledNote[] {
+    const recording = this.recording();
+    if (recording) {
+      const { take, track, anchor } = recording;
+      return [
+        ...notesAtSongStep(this.instrumentClips(), this.melodicPatterns().filter(pattern => pattern.id !== take.original.id), songStep),
+        ...auditionNotesAt(take.draft, track, songStep - anchor),
+      ];
+    }
     const auditionId = this.auditionPatternId();
     const audition = auditionId ? this.melodicPatterns().find(entry => entry.id === auditionId) : undefined;
     if (audition) {
@@ -746,8 +787,131 @@ export class StudioSessionService implements OnDestroy {
     return notesAtSongStep(this.instrumentClips(), this.melodicPatterns(), songStep);
   }
 
+  async startNoteTake(zone: LoopRange, loop: boolean, grid: QuantizeGrid, mode: TakeMode): Promise<void> {
+    if (this.noteRecordingActive() || this.micState() !== 'idle') return;
+    const pattern = this.editedMelodicPattern();
+    if (zone.startStep % STEPS_PER_BAR !== 0 || zone.endStep % STEPS_PER_BAR !== 0 ||
+        zone.startStep < 0 || zone.endStep > patternSteps(pattern) || zone.startStep >= zone.endStep) return;
+
+    this.stopPlayback();
+    this.noteRecordingActive.set(true);
+    this.noteTakeMessage.set(null);
+    this.noteTakeError.set(null);
+    const request = ++this.noteRecordingRequest;
+    try {
+      const { context, master } = await this.engine.start();
+      if (request !== this.noteRecordingRequest) return;
+      let track = this.instrumentTarget(pattern.instrument);
+      let clip = this.instrumentClips()[track]?.find(entry => entry.patternId === pattern.id);
+      if (!clip) {
+        for (const candidate of this.instrumentTracks()) {
+          clip = this.instrumentClips()[candidate.id]?.find(entry => entry.patternId === pattern.id);
+          if (!clip) continue;
+          track = candidate.id;
+          break;
+        }
+      }
+      const anchor = (clip?.startBar ?? 0) * STEPS_PER_BAR;
+      const fromSongStep = anchor + zone.startStep;
+      const endSongStep = anchor + zone.endStep;
+      const bpm = this.bpm();
+      const stepSeconds = stepDurationSeconds(bpm);
+      this.transport ??= this.createTransport(context, master);
+      const startedAt = this.transport.play({
+        clips: this.trackClips(),
+        mixer: this.mixer(),
+        masterVolume: this.masterVolume(),
+        fromSongStep,
+        loop: loop ? { startStep: fromSongStep, endStep: endSongStep } : null,
+        endSongStep,
+        countIn: true,
+      }, bpm);
+      const take = new NoteTake(pattern, zone, startedAt, stepSeconds, loop, grid, mode);
+      this.recording.set({ take, anchor, track });
+      this.noteTakeDraft.set(take.draft.notes);
+      this.noteCountIn.set(4);
+      this.engineError.set(null);
+      this.songStep.set(fromSongStep);
+      this.transportState.set('playing');
+      this.followPlayhead();
+    } catch {
+      if (request !== this.noteRecordingRequest) return;
+      this.stopNoteTake(false);
+      this.noteTakeError.set('Le moteur audio n’a pas pu démarrer. Réessayez.');
+    }
+  }
+
+  captureNote(event: LiveNoteEvent): void {
+    const take = this.recording()?.take;
+    if (!take) return;
+    take.receive(event);
+    this.updateNoteTakePreview(take, this.engine.currentTime());
+    this.noteTakeError.set(take.error);
+  }
+
+  private updateNoteTakePreview(take: NoteTake, now: number): void {
+    this.noteTakeDraft.set(take.draft.notes);
+    const held = take.heldNotesAt(now);
+    if (held.length > 0 || this.noteTakeHeld().length > 0) this.noteTakeHeld.set(held);
+  }
+
+  stopNoteTake(keep = true): void {
+    if (!this.noteRecordingActive()) return;
+    const take = this.recording()?.take;
+    this.noteRecordingRequest++;
+    this.recording.set(null);
+    this.noteCountIn.set(null);
+    this.noteTakePass.set(1);
+    this.noteTakeDraft.set(null);
+    this.noteTakeHeld.set([]);
+    this.noteRecordingActive.set(false);
+    this.stopPlayback();
+    if (!keep || !take) return;
+    const now = this.engine.currentTime();
+    take.advance(now);
+    take.finish(now);
+    this.noteTakeError.set(take.error);
+    const current = this.melodicPatterns().find(pattern => pattern.id === take.original.id);
+    if (!take.raw.length) {
+      this.noteTakeMessage.set('Aucune note enregistrée.');
+    } else if (current === take.original) {
+      this.saveNoteEdit(current, take.draft.notes);
+      this.lastNoteTake.set({ take, notes: take.draft.notes });
+      this.noteTakeMessage.set(take.raw.length === 1 ? '1 note enregistrée.' : `${take.raw.length} notes enregistrées.`);
+    } else {
+      this.noteTakeError.set('La partie a changé pendant la prise. Relancez l’enregistrement.');
+    }
+  }
+
+  quantizeLastNoteTake(grid: QuantizeGrid): void {
+    const last = this.lastNoteTake();
+    const current = this.editedMelodicPattern();
+    if (!last || last.notes !== current.notes || this.noteRecordingActive()) return;
+    const { pattern, error } = applyRecordedNotes(last.take.base, last.take.raw, grid, last.take.zone);
+    if (error) {
+      this.noteTakeError.set(`Quantification impossible. ${error}`);
+      return;
+    }
+    this.noteTakeError.set(null);
+    this.noteTakeMessage.set(grid ? 'Début des notes calé sur la grille.' : 'Rythme joué rétabli.');
+    if (pattern.notes.every((note, i) => note.id === current.notes[i]?.id &&
+        note.startStep === current.notes[i].startStep && note.durationSteps === current.notes[i].durationSteps)) return;
+    this.saveNoteEdit(current, pattern.notes);
+    this.lastNoteTake.set({ ...last, notes: pattern.notes });
+  }
+
+  private saveNoteEdit(pattern: MelodicPattern, notes: readonly MidiNote[]): void {
+    this.history.record({ patternId: pattern.id, notes: pattern.notes, replaced: notes });
+    this.updateMelodicPattern(pattern.id, entry => ({ ...entry, notes }));
+    this.historyVersion.update(version => version + 1);
+  }
+
   /** Lecture / pause : la pause garde la position, la lecture reprend au même pas. */
   async togglePlayback(): Promise<void> {
+    if (this.noteRecordingActive()) {
+      this.stopNoteTake();
+      return;
+    }
     if (this.playing()) {
       this.pausePlayback();
       return;
@@ -756,6 +920,10 @@ export class StudioSessionService implements OnDestroy {
   }
 
   pausePlayback(): void {
+    if (this.noteRecordingActive()) {
+      this.stopNoteTake();
+      return;
+    }
     if (!this.playing()) {
       return;
     }
@@ -768,7 +936,7 @@ export class StudioSessionService implements OnDestroy {
    * à l'arrêt, la position est gardée pour le prochain ▶. Sans effet pendant une prise.
    */
   async seek(songStep: number): Promise<void> {
-    if (this.micState() !== 'idle') {
+    if (this.micState() !== 'idle' || this.noteRecordingActive()) {
       return;
     }
     const step = clampSongStep(songStep, this.navigationEndStep());
@@ -898,17 +1066,46 @@ export class StudioSessionService implements OnDestroy {
   }
 
   undo(): void {
-    const previous = this.history.undo(this.arrangementSnapshot());
-    if (previous) {
-      this.restoreArrangement(previous);
-    }
+    const entry = this.history.nextUndo;
+    if (!entry || this.noteRecordingActive()) return;
+    const previous = this.history.undo(this.snapshotFor(entry));
+    if (previous) this.restoreSnapshot(previous);
   }
 
   redo(): void {
-    const next = this.history.redo(this.arrangementSnapshot());
-    if (next) {
-      this.restoreArrangement(next);
+    const entry = this.history.nextRedo;
+    if (!entry || this.noteRecordingActive()) return;
+    const next = this.history.redo(this.snapshotFor(entry));
+    if (next) this.restoreSnapshot(next);
+  }
+
+  private snapshotFor(entry: StudioSnapshot): StudioSnapshot {
+    if (!('patternId' in entry)) return this.arrangementSnapshot();
+    return { patternId: entry.patternId, notes: entry.replaced, replaced: entry.notes };
+  }
+
+  private restoreSnapshot(entry: StudioSnapshot): void {
+    if (!('patternId' in entry)) {
+      this.restoreArrangement(entry);
+      return;
     }
+    this.updateMelodicPattern(entry.patternId, pattern => {
+      if (pattern.notes === entry.replaced) return { ...pattern, notes: entry.notes };
+      // N'annule que la prise, même si d'autres notes ont été retouchées depuis.
+      const before = new Map(entry.notes.map(note => [note.id, note]));
+      const after = new Map(entry.replaced.map(note => [note.id, note]));
+      let restored: MelodicPattern = { ...pattern, notes: pattern.notes.filter(note => !after.has(note.id) || before.get(note.id) === after.get(note.id)) };
+      const range = INSTRUMENT_RANGES[pattern.instrument];
+      for (const note of entry.notes) {
+        if (after.get(note.id) === note || note.pitch < range.low || note.pitch > range.high) continue;
+        const result = addNote(restored, note, note.id);
+        if ('pattern' in result) restored = result.pattern;
+      }
+      return restored;
+    });
+    this.noteTakeMessage.set(null);
+    this.noteTakeError.set(null);
+    this.historyVersion.update(version => version + 1);
   }
 
   /** Remplace l'arrangement (ouverture d'un projet) et vide l'historique. */
@@ -962,6 +1159,10 @@ export class StudioSessionService implements OnDestroy {
 
   /** Arrête et revient au début du morceau. */
   stopPlayback(): void {
+    if (this.noteRecordingActive()) {
+      this.stopNoteTake();
+      return;
+    }
     this.haltTransport();
     this.auditionPatternId.set(null);
     this.transportState.set('stopped');
@@ -1097,7 +1298,7 @@ export class StudioSessionService implements OnDestroy {
    * puis enregistre la voix sur la même horloge.
    */
   async startRecording(): Promise<void> {
-    if (this.micState() !== 'idle') {
+    if (this.micState() !== 'idle' || this.noteRecordingActive()) {
       return;
     }
     if (!this.canRecordTake()) {
@@ -1441,14 +1642,8 @@ export class StudioSessionService implements OnDestroy {
   private async startPlayback(excludedVoice?: VocalTrackId): Promise<boolean> {
     try {
       const { context, master } = await this.engine.start();
-      this.transport ??= new PatternTransport(
-        context,
-        master,
-        songStep => this.drumsAt(songStep),
-        () => this.bpm(),
-        () => this.metronome(),
-        songStep => this.notesAt(songStep),
-      );
+      if (this.noteRecordingActive()) return false;
+      this.transport ??= this.createTransport(context, master);
       // Pas de boucle pendant une prise : la voix doit suivre le morceau de façon linéaire.
       // Écoute d'un pattern du Piano Roll : boucle sur sa longueur, depuis le début.
       const audition = this.melodicPatterns().find(entry => entry.id === this.auditionPatternId());
@@ -1471,6 +1666,13 @@ export class StudioSessionService implements OnDestroy {
       this.engineError.set("Le moteur audio n'a pas pu démarrer dans ce navigateur.");
       return false;
     }
+  }
+
+  private createTransport(context: AudioContext, master: AudioNode): PatternTransport {
+    return new PatternTransport(
+      context, master, step => this.drumsAt(step), () => this.bpm(),
+      () => this.metronome(), step => this.notesAt(step),
+    );
   }
 
   /** Clips à programmer ; le mute et le solo sont appliqués par les gains de piste. */
@@ -1504,10 +1706,26 @@ export class StudioSessionService implements OnDestroy {
   /** Tête de lecture : le signal n'est écrit que lorsque le pas change (16 fois par mesure). */
   private followPlayhead(): void {
     const frame = () => {
+      const now = this.engine.currentTime();
+      const take = this.recording()?.take;
+      if (take) {
+        const remaining = take.startedAt - now;
+        const count = remaining > 0 ? Math.min(4, Math.ceil(remaining / (take.stepSeconds * STEPS_PER_BEAT))) : null;
+        this.noteCountIn.set(count);
+        this.noteTakePass.set(take.passAt(now));
+        take.advance(now);
+        if (this.noteTakeDraft() !== take.draft.notes) this.updateNoteTakePreview(take, now);
+        this.noteTakeError.set(take.error);
+        if (!take.loop && now >= take.startedAt + take.passSeconds) {
+          this.stopNoteTake();
+          return;
+        }
+      }
       if (this.transport) {
-        const step = this.transport.songStepAt(this.engine.currentTime());
+        const step = this.transport.songStepAt(now);
         if (step >= 0 && step !== this.songStep()) {
           this.songStep.set(step);
+          if (take) this.updateNoteTakePreview(take, now);
         }
       }
       this.animationFrame = requestAnimationFrame(frame);

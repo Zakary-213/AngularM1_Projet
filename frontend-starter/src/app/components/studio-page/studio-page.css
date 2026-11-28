@@ -39,6 +39,7 @@
 
 .editor-body { padding: 18px 20px; }
 .editor-panel { scroll-margin-top: 96px; }
+.editor-panel.recording-notes { overflow: clip; }
 .timeline-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; }
 .timeline-navigation label { font-size: 12px; }
 .timeline-navigation input { flex: 1 1 100px; min-width: 0; accent-color: var(--accent); }

@@ -1,4 +1,93 @@
 @let current = pattern();
+<div class="note-recorder">
+  <button type="button" aria-controls="note-recorder" [attr.aria-expanded]="recorderOpen()"
+    [disabled]="session.noteRecordingActive()" (click)="recorderOpen.set(!recorderOpen())">
+    {{ recorderOpen() ? 'Fermer l’enregistrement de notes' : 'Enregistrer les notes' }}
+  </button>
+  @if (recorderOpen()) {
+    <section #recorderSection id="note-recorder" aria-label="Enregistrer les notes" tabindex="-1"
+      [class.is-recording]="session.noteRecordingActive()">
+      @if (!session.noteRecordingActive()) {
+        <p class="muted">Jouez après les quatre clics pour enregistrer dans « {{ current.name }} ». Le bouton ♩ du transport règle le clic qui suit le décompte.</p>
+        <fieldset class="roll-toolbar record-options">
+          <legend>Réglages de la prise</legend>
+          <label class="field">Première mesure
+            <select #first (change)="setTakeBoundary(true, first.value)">
+              @for (bar of takeBars(); track bar) { <option [value]="bar" [selected]="takeFirstBar() === bar">{{ bar }}</option> }
+            </select>
+          </label>
+          <label class="field">Dernière mesure
+            <select #last (change)="setTakeBoundary(false, last.value)">
+              @for (bar of takeBars(); track bar) {
+                <option [value]="bar" [disabled]="bar < takeFirstBar()" [selected]="takeLastBar() === bar">{{ bar }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">Quantification
+            <select #grid aria-describedby="take-grid-help" (change)="selectTakeGrid(grid.value)">
+              @for (option of grids; track option.steps) { <option [value]="option.steps" [selected]="takeGrid() === option.steps">{{ option.label }}</option> }
+            </select>
+          </label>
+          <label class="field">Notes de la zone
+            <select #mode (change)="takeMode.set(mode.value === 'replace' ? 'replace' : 'add')">
+              <option value="add" [selected]="takeMode() === 'add'">Ajouter aux notes existantes</option>
+              <option value="replace" [selected]="takeMode() === 'replace'">Remplacer les notes existantes</option>
+            </select>
+          </label>
+          <label class="record-loop"><input type="checkbox" [checked]="takeLoop()" (change)="takeLoop.set(!takeLoop())" /> Enregistrer en boucle</label>
+        </fieldset>
+        <p id="take-grid-help" class="muted">La quantification rapproche le début des notes de la grille. « Aucune » garde le rythme joué.</p>
+      }
+      <div class="roll-toolbar">
+        @if (session.noteRecordingActive()) {
+          <button type="button" (click)="session.stopNoteTake()">Arrêter et garder les notes</button>
+          <button type="button" (click)="session.stopNoteTake(false)">Annuler la prise en cours</button>
+        } @else {
+          <button type="button" [disabled]="session.micState() !== 'idle'" (click)="startNoteTake()">Démarrer la prise</button>
+          <button type="button" [disabled]="!session.canQuantizeTake()" (click)="session.quantizeLastNoteTake(takeGrid())">Quantifier la dernière prise</button>
+          <button type="button" [disabled]="!session.canUndo()" (click)="session.undo()">Annuler</button>
+        }
+      </div>
+      <div class="take-preview">
+        @let position = takePosition();
+        <div class="take-preview-label">
+          <span>Mesures {{ takeFirstBar() }} à {{ takeLastBar() }} · {{ current.name }}</span>
+          @if (position) {
+            <b>Mesure {{ position.bar }} · Temps {{ position.beat }} sur 4 @if (takeLoop()) { · Tour {{ session.noteTakePass() }} }</b>
+          }
+        </div>
+        <div class="take-preview-ruler" aria-hidden="true">
+          @for (bar of takeMeasureLabels(); track bar) {
+            <span [class.current-measure]="position?.bar === bar">{{ bar }}</span>
+          }
+        </div>
+        <div class="take-preview-grid" aria-hidden="true">
+          <div class="take-preview-measures">
+            @for (bar of takeMeasureLabels(); track bar) {
+              <span [class.current-measure]="position?.bar === bar"></span>
+            }
+          </div>
+          @for (note of takeNotePreview(); track note.id) {
+            <span class="take-preview-note" [style.left.%]="note.left" [style.width.%]="note.width" [style.top.%]="note.top"></span>
+          }
+          @if (position) {
+            <span class="take-preview-playhead" [style.left.%]="position.progress"></span>
+          }
+        </div>
+      </div>
+      <div class="muted take-status" role="status">
+        @if (session.noteRecordingActive()) {
+          @if (session.noteCountIn(); as count) { Décompte · {{ count }} }
+          @else { Prise en cours… }
+        } @else { {{ session.noteTakeMessage() }} }
+      </div>
+      @if (session.noteTakeError(); as error) { <p class="error" role="alert">{{ error }}</p> }
+      <app-live-instrument-panel [recordingInstrument]="current" [recordingActive]="session.noteRecordingActive()"
+        (noteEvent)="session.captureNote($event)" />
+    </section>
+  }
+</div>
+<div [inert]="session.noteRecordingActive()">
 <div class="roll-intro">
   <button type="button" class="add-instrument" (click)="togglePicker()" [attr.aria-expanded]="session.instrumentPickerOpen()">
     {{ session.instrumentPickerOpen() ? 'Fermer le choix' : '＋ Ajouter un instrument' }}
@@ -164,7 +253,7 @@
       @if (lasso(); as box) {
         <span class="lasso" [style.left.px]="box.left" [style.top.px]="box.top" [style.width.px]="box.width" [style.height.px]="box.height" aria-hidden="true"></span>
       }
-      @for (note of current.notes; track note.id) {
+      @for (note of displayNotes(); track note.id) {
         @let box = noteBox(note);
         <button type="button" class="note" [class.selected]="isSelected(note)" [class.dragging]="isSelected(note) && dragPreview() !== null"
           [style.left.px]="box.left" [style.top.px]="box.top" [style.width.px]="box.width" [style.opacity]="0.45 + note.velocity * 0.55"
@@ -179,3 +268,4 @@
   </div>
 </div>
 <p class="muted">Grille : {{ current.bars }} mesure{{ current.bars > 1 ? 's' : '' }} de 16 pas ; trait épais = début de mesure, trait moyen = temps. Notes jouées par la piste {{ trackLabel() }} une fois placées sur la timeline.</p>
+</div>

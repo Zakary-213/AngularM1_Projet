@@ -67,13 +67,13 @@
   <div class="transport-buttons">
     <button type="button" class="icon-button" (click)="session.stopPlayback()" [disabled]="session.transportState() === 'stopped' || session.micState() !== 'idle'" aria-label="Stop : arrêter et revenir au début">■</button>
     <button type="button" class="play-button" (click)="session.togglePlayback()" [disabled]="session.micState() !== 'idle'" [attr.aria-pressed]="session.playing()" [attr.aria-label]="session.playing() ? 'Pause' : (session.transportState() === 'paused' ? 'Reprendre la lecture' : 'Lire')">{{ session.playing() ? '❚❚' : '▶' }}</button>
-    <button type="button" class="record-button" [class.recording]="session.micState() === 'recording'" (click)="toggleRecording()" [disabled]="session.micState() === 'opening' || session.micState() === 'saving' || (session.micState() === 'idle' && (!session.canRecordTake() || studioProject.takesLoading() > 0))" [attr.aria-pressed]="session.micState() === 'recording'" [attr.aria-label]="session.micState() === 'recording' ? 'Arrêter la prise' : 'Enregistrer une prise sur ' + session.armedVocalTrack().name">●</button>
+    <button type="button" class="record-button" [class.recording]="session.micState() === 'recording'" (click)="toggleRecording()" [disabled]="session.noteRecordingActive() || session.micState() === 'opening' || session.micState() === 'saving' || (session.micState() === 'idle' && (!session.canRecordTake() || studioProject.takesLoading() > 0))" [attr.aria-pressed]="session.micState() === 'recording'" [attr.aria-label]="session.micState() === 'recording' ? 'Arrêter la prise' : 'Enregistrer une prise sur ' + session.armedVocalTrack().name">●</button>
     <button type="button" class="icon-button metronome-button" [class.on]="session.metronome()" (click)="session.metronome.set(!session.metronome())" [attr.aria-pressed]="session.metronome()" aria-label="Métronome">♩</button>
   </div>
   <span class="timecode" role="timer" [attr.aria-label]="'Mesure ' + session.position().bar + ', temps ' + session.position().beat">{{ pad(session.position().bar) }} <small>:</small> {{ pad(session.position().beat) }} <small>:</small> {{ pad(session.position().sixteenth) }}</span>
   <div class="transport-setting">
     <label for="studio-bpm"><small>TEMPO</small></label>
-    <b><input id="studio-bpm" class="bpm-input" type="number" [min]="minBpm" [max]="maxBpm" step="1" [formControl]="bpmControl" aria-describedby="studio-bpm-help" /> <span>BPM</span></b>
+    <b><input id="studio-bpm" class="bpm-input" type="number" [min]="minBpm" [max]="maxBpm" step="1" [formControl]="bpmControl" [readonly]="session.noteRecordingActive()" aria-describedby="studio-bpm-help" /> <span>BPM</span></b>
   </div>
   <div class="transport-setting"><small>TONALITÉ</small><b>{{ session.projectKeyLabel() }}</b></div>
   <div class="transport-setting"><small>MESURE</small><b>4 / 4</b></div>
@@ -87,8 +87,10 @@
       }
       @case ('saving') { Préparation de la prise… }
       @default {
-        @switch (session.transportState()) { @case ('playing') { Lecture } @case ('paused') { En pause } @default { À l’arrêt } }
-        · métronome {{ session.metronome() ? 'activé' : 'coupé' }} · micro fermé
+        @if (session.noteRecordingActive()) { Enregistrement de notes } @else {
+          @switch (session.transportState()) { @case ('playing') { Lecture } @case ('paused') { En pause } @default { À l’arrêt } }
+        }
+        · @if (session.noteCountIn() !== null) { décompte } @else { métronome {{ session.metronome() ? 'activé' : 'coupé' }} } · micro fermé
       }
     }
   </p>
@@ -301,7 +303,7 @@
   </section>
 </div>
 
-<section #editorPanel class="panel editor-panel">
+<section #editorPanel class="panel editor-panel" [class.recording-notes]="session.noteRecordingActive()">
   <div class="tabs" aria-label="Panneaux du studio">
     @for (tab of editorTabs; track tab) {
       <button type="button" [class.selected]="activeTab() === tab" [attr.aria-pressed]="activeTab() === tab" (click)="activeTab.set(tab)">{{ tab }}</button>

@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, Injector, OnDestroy, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   DEFAULT_NOTE_LENGTH,
@@ -29,6 +29,8 @@ import { instrumentClipsUsing } from '../../shared/audio/note-scheduling';
 import { StudioSessionService } from '../../shared/audio/studio-session.service';
 import { PasteResult, copyNotes, notesInBox, notesSpan } from '../../shared/audio/note-selection';
 import { InstrumentPickerComponent } from '../instrument-picker/instrument-picker';
+import { LiveInstrumentPanelComponent } from '../live-instrument-panel/live-instrument-panel';
+import { QuantizeGrid, TakeMode } from '../../shared/audio/note-take';
 
 /** Taille d'une case de la grille, en pixels (piano-roll-panel.css s'y réfère par variables CSS). */
 const STEP_WIDTH_PX = 28;
@@ -71,11 +73,11 @@ interface LassoStart {
  */
 @Component({
   selector: 'app-piano-roll-panel',
-  imports: [ReactiveFormsModule, InstrumentPickerComponent],
+  imports: [ReactiveFormsModule, InstrumentPickerComponent, LiveInstrumentPanelComponent],
   templateUrl: './piano-roll-panel.html',
   styleUrl: './piano-roll-panel.css',
 })
-export class PianoRollPanelComponent {
+export class PianoRollPanelComponent implements OnDestroy {
   readonly session = inject(StudioSessionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -97,6 +99,87 @@ export class PianoRollPanelComponent {
   readonly isBlackKey = isBlackKey;
 
   readonly pattern = this.session.editedMelodicPattern;
+  readonly recorderOpen = signal(false);
+  private readonly recorderSection = viewChild<ElementRef<HTMLElement>>('recorderSection');
+  readonly takeLoop = signal(false);
+  readonly takeMode = signal<TakeMode>('add');
+  readonly takeGrid = signal<QuantizeGrid>(0);
+  private readonly firstBar = signal(1);
+  private readonly lastBar = signal(4);
+  readonly takeBars = computed(() => Array.from({ length: this.pattern().bars }, (_, i) => i + 1));
+  readonly takeFirstBar = computed(() => Math.min(this.firstBar(), this.pattern().bars));
+  readonly takeLastBar = computed(() => Math.max(this.takeFirstBar(), Math.min(this.lastBar(), this.pattern().bars)));
+  readonly takeZone = computed(() => ({
+    startStep: (this.takeFirstBar() - 1) * STEPS_PER_BAR,
+    endStep: this.takeLastBar() * STEPS_PER_BAR,
+  }));
+  readonly takeMeasureLabels = computed(() =>
+    this.takeBars().slice(this.takeFirstBar() - 1, this.takeLastBar()),
+  );
+  readonly takePosition = computed(() => {
+    if (!this.session.noteRecordingActive()) return null;
+    const step = this.session.melodicStep();
+    const { startStep, endStep } = this.takeZone();
+    if (step < startStep || step >= endStep) return null;
+    return {
+      bar: Math.floor(step / STEPS_PER_BAR) + 1,
+      beat: Math.floor(step % STEPS_PER_BAR / STEPS_PER_BEAT) + 1,
+      progress: 100 * (step - startStep) / (endStep - startStep),
+    };
+  });
+  readonly displayNotes = computed(() => {
+    const draft = this.session.noteTakeDraft();
+    return draft ? [...draft, ...this.session.noteTakeHeld()] : this.pattern().notes;
+  });
+  readonly takeNotePreview = computed(() => {
+    const { startStep, endStep } = this.takeZone();
+    const widthSteps = endStep - startStep;
+    const { low, high } = this.range();
+    return this.displayNotes().flatMap(note => {
+      const start = Math.max(startStep, note.startStep);
+      const end = Math.min(endStep, note.startStep + note.durationSteps);
+      if (start >= end) return [];
+      return [{
+        id: note.id,
+        left: 100 * (start - startStep) / widthSteps,
+        width: 100 * (end - start) / widthSteps,
+        top: 100 * (high - note.pitch + 0.5) / (high - low + 1),
+      }];
+    });
+  });
+  readonly grids: ReadonlyArray<{ steps: QuantizeGrid; label: string }> = [
+    { steps: 0, label: 'Aucune' }, { steps: 1, label: 'Double-croche (¼ de temps)' },
+    { steps: 2, label: 'Croche (½ temps)' }, { steps: 4, label: 'Noire (1 temps)' },
+  ];
+
+  ngOnDestroy(): void {
+    this.session.stopNoteTake();
+  }
+
+  setTakeBoundary(first: boolean, value: string): void {
+    const bar = Number(value);
+    if (first) {
+      this.firstBar.set(bar);
+      this.lastBar.update(last => Math.max(last, bar));
+    } else {
+      this.lastBar.set(bar);
+    }
+  }
+
+  selectTakeGrid(value: string): void {
+    const grid = this.grids.find(option => String(option.steps) === value);
+    if (grid) this.takeGrid.set(grid.steps);
+  }
+
+  startNoteTake(): void {
+    void this.session.startNoteTake(this.takeZone(), this.takeLoop(), this.takeGrid(), this.takeMode());
+    afterNextRender(() => {
+      const section = this.recorderSection()?.nativeElement;
+      if (!section || !this.session.noteRecordingActive()) return;
+      section.scrollIntoView({ block: 'start' });
+      section.focus({ preventScroll: true });
+    }, { injector: this.injector });
+  }
   readonly range = computed(() => INSTRUMENT_RANGES[this.pattern().instrument]);
   readonly rows = computed(() => pitchRows(this.range()));
   readonly steps = computed(() => patternSteps(this.pattern()));
@@ -314,8 +397,8 @@ export class PianoRollPanelComponent {
     const dragged = preview?.ids.has(note.id) ? preview : null;
     const startStep = note.startStep + (dragged?.mode === 'move' ? dragged.steps : 0);
     const pitch = note.pitch + (dragged?.mode === 'move' ? dragged.pitch : 0);
-    const duration = Math.max(1, note.durationSteps + (dragged?.mode === 'resize' ? dragged.steps : 0));
-    return { left: startStep * STEP_WIDTH_PX, top: (this.range().high - pitch) * ROW_HEIGHT_PX, width: duration * STEP_WIDTH_PX };
+    const duration = Math.max(Math.min(1, note.durationSteps), note.durationSteps + (dragged?.mode === 'resize' ? dragged.steps : 0));
+    return { left: startStep * STEP_WIDTH_PX, top: (this.range().high - pitch) * ROW_HEIGHT_PX, width: Math.max(5, duration * STEP_WIDTH_PX) };
   }
 
   // ——— Sélection ———

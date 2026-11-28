@@ -20,9 +20,10 @@ import { analyzeLyrics } from "../services/lyrics-analysis.js";
  * document Track (audioFileId) dont le fichier reste sur le disque.
  */
 
-export const PROJECT_FORMAT_VERSION = 4;
+export const PROJECT_FORMAT_VERSION = 5;
 /** Versions que ce serveur sait relire (et réécrire dans la version courante). */
-export const SUPPORTED_FORMAT_VERSIONS = Object.freeze([1, 2, 3, 4]);
+export const SUPPORTED_FORMAT_VERSIONS = Object.freeze([1, 2, 3, 4, 5]);
+const MIN_NOTE_DURATION_STEPS = 1 / 1024;
 export const PROJECT_LIMITS = Object.freeze({
   titleMaxLength: 80,
   minBpm: 60,
@@ -223,8 +224,8 @@ const drumRowSchema = new mongoose.Schema(
 const noteSchema = new mongoose.Schema(
   {
     pitch: { type: Number, required: true, min: 0, max: 127, validate: Number.isInteger },
-    startStep: { type: Number, required: true, min: 0, validate: Number.isInteger },
-    durationSteps: { type: Number, required: true, min: 1, validate: Number.isInteger },
+    startStep: { type: Number, required: true, min: 0, validate: Number.isFinite },
+    durationSteps: { type: Number, required: true, min: MIN_NOTE_DURATION_STEPS, validate: Number.isFinite },
     velocity: { type: Number, default: 0.8, min: 0, max: 1 },
   },
   { _id: false },

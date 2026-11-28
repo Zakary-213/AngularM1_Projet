@@ -11,6 +11,28 @@
 }
 
 .roll-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin-bottom: 12px; }
+.note-recorder { --recorder-top: 96px; margin-bottom: 16px; }
+.note-recorder > button { min-height: 44px; margin-bottom: 8px; }
+.note-recorder section { border: 1px solid #404040; padding: clamp(8px, 2vw, 16px); scroll-margin-top: var(--recorder-top); }
+.record-options { border: 0; padding: 0; min-inline-size: 0; }
+.record-options legend { margin-bottom: 8px; }
+.record-options .field { min-width: 0; max-width: 100%; }
+.record-loop { display: flex; gap: 8px; align-items: center; min-height: 40px; }
+.take-preview { max-width: 840px; margin: 8px 0; }
+.is-recording .take-preview { position: sticky; top: var(--recorder-top); z-index: 3; padding-block: 4px; background: #151515; }
+.take-preview-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-bottom: 4px; font-size: 12px; overflow-wrap: anywhere; }
+.take-preview-label b { font-variant-numeric: tabular-nums; }
+.take-preview-ruler, .take-preview-measures { display: flex; }
+.take-preview-ruler span, .take-preview-measures span { flex: 1 1 0; border-inline-start: 1px solid #606060; }
+.take-preview-ruler span { padding-inline: 5px; font-size: 12px; background: #222; }
+.take-preview-ruler .current-measure { color: #111; background: #ffae20; font-weight: 700; }
+.take-preview-grid { position: relative; overflow: hidden; height: 60px; background: #0d0d0d; border: 1px solid #606060; }
+.take-preview-measures { position: absolute; inset: 0; }
+.take-preview-measures span { background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #373737 calc(25% - 1px) 25%); }
+.take-preview-measures .current-measure { background-color: #262016; }
+.take-preview-note { position: absolute; min-width: 3px; height: 3px; translate: 0 -50%; border-radius: 1px; background: #ffb84b; }
+.take-preview-playhead { position: absolute; top: 0; bottom: 0; border-inline-start: 2px solid #f7f4ee; }
+.take-status:empty { display: none; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field.narrow input { width: 72px; }
 .field label, .inline-form label, .velocity-field { margin: 0; font-size: 12px; font-weight: 650; }

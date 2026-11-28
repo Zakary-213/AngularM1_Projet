@@ -5,7 +5,7 @@ import { playInstrumentNote } from './instrument-synth';
 import { playMetronomeClick } from './metronome';
 import { TrackClip, scheduleClip } from './mix-graph';
 import { MixLevels, MixerGraph } from './mixer-graph';
-import { STEPS_PER_BEAT, stepDurationSeconds } from './music-time';
+import { STEPS_PER_BAR, STEPS_PER_BEAT, stepDurationSeconds } from './music-time';
 import { ScheduledNote } from './note-scheduling';
 import { LoopRange, StepCursor, StepScheduler } from './step-scheduler';
 import { MixerState } from './track-mix';
@@ -25,6 +25,9 @@ export interface PlayOptions {
   readonly fromSongStep?: number;
   /** Plage jouée en boucle ; le départ doit se trouver dans la plage. */
   readonly loop?: LoopRange | null;
+  /** Une mesure de décompte, indépendante du métronome pendant la lecture. */
+  readonly countIn?: boolean;
+  readonly endSongStep?: number;
 }
 
 /**
@@ -45,6 +48,7 @@ export class PatternTransport {
   private playingClips: readonly TrackClip[] = [];
   private loop: LoopRange | null = null;
   private playBpm = 0;
+  private endSongStep: number | null = null;
   private songStart: number | null = null;
   /** Pas programmés mais pas encore entendus, pour l'affichage de la tête de lecture. */
   private pendingSteps: StepCursor[] = [];
@@ -64,6 +68,7 @@ export class PatternTransport {
       () => context.currentTime,
       bpm,
       cursor => {
+        if (this.endSongStep !== null && cursor.songStep >= this.endSongStep) return;
         this.pendingSteps.push(cursor);
         if (cursor.wrapped && this.loop) {
           this.scheduleLoopPass(cursor.time);
@@ -77,7 +82,7 @@ export class PatternTransport {
         for (const note of notesAt(cursor.songStep)) {
           const output = this.graph?.trackInputs[note.track];
           if (output) {
-            playInstrumentNote(context, output, note.instrument, note.pitch, cursor.time, note.durationSteps * stepSeconds, note.velocity, note.params);
+            playInstrumentNote(context, output, note.instrument, note.pitch, cursor.time + note.offsetSteps * stepSeconds, note.durationSteps * stepSeconds, note.velocity, note.params);
           }
         }
         // Le métronome contourne les pistes : il n'est ni mixé, ni exporté.
@@ -108,17 +113,25 @@ export class PatternTransport {
     return this.shownSongStep;
   }
 
-  play({ clips, mixer, masterVolume, fromSongStep = 0, loop = null }: PlayOptions, bpm: number): number {
+  play({ clips, mixer, masterVolume, fromSongStep = 0, loop = null, countIn = false, endSongStep }: PlayOptions, bpm: number): number {
     this.stop();
     this.bus = this.context.createGain();
     this.bus.connect(this.output);
     // Même graphe que l'export ; sa déconnexion à l'arrêt coupe les frappes déjà programmées.
     this.graph = new MixerGraph(this.context, this.context.destination, { mixer, masterVolume, bpm }, true);
-    const startTime = this.context.currentTime + START_DELAY_SECONDS;
+    const firstClick = this.context.currentTime + START_DELAY_SECONDS;
+    const stepSeconds = stepDurationSeconds(bpm);
+    const startTime = firstClick + (countIn ? STEPS_PER_BAR * stepSeconds : 0);
+    if (countIn) {
+      for (let step = 0; step < STEPS_PER_BAR; step += STEPS_PER_BEAT) {
+        playMetronomeClick(this.context, this.bus, firstClick + step * stepSeconds, step === 0);
+      }
+    }
     // Les clips sont placés en secondes : la position de reprise est convertie au tempo courant.
-    const fromSeconds = fromSongStep * stepDurationSeconds(bpm);
+    const fromSeconds = fromSongStep * stepSeconds;
     this.playingClips = clips;
     this.loop = loop;
+    this.endSongStep = endSongStep ?? null;
     this.playBpm = bpm;
     this.sources = this.scheduleClips(startTime, fromSeconds);
     this.scheduler.start(startTime, fromSongStep);
@@ -147,12 +160,13 @@ export class PatternTransport {
    * joués à la date `when`. En boucle, chaque source s'arrête à la fin de la plage.
    */
   private scheduleClips(when: number, fromSeconds: number): AudioBufferSourceNode[] {
-    const loopEndSeconds = this.loop ? this.loop.endStep * stepDurationSeconds(this.playBpm) : null;
+    const endStep = this.loop?.endStep ?? this.endSongStep;
+    const endSeconds = endStep === null ? null : endStep * stepDurationSeconds(this.playBpm);
     return this.playingClips
       .map(({ track, clip }) => {
         const source = scheduleClip(this.context, this.graph!.trackInputs[track], clip, when, fromSeconds);
-        if (source && loopEndSeconds !== null) {
-          source.stop(when + Math.max(0, loopEndSeconds - fromSeconds));
+        if (source && endSeconds !== null) {
+          source.stop(when + Math.max(0, endSeconds - fromSeconds));
         }
         if (source) {
           // Libère la référence quand la source a fini de jouer (un tour de boucle en crée de nouvelles).
@@ -180,6 +194,7 @@ export class PatternTransport {
     this.sources = [];
     this.playingClips = [];
     this.loop = null;
+    this.endSongStep = null;
     this.bus?.disconnect();
     this.bus = null;
     this.graph?.disconnect();

@@ -6,7 +6,7 @@ import type { LyricsLine, ProjectLyrics } from './lyrics.model';
  * v4 (#68) : pistes d'instruments personnalisées. Les projets v1 à v3
  * restent lisibles et passent en v4 à leur prochaine sauvegarde.
  */
-export const PROJECT_FORMAT_VERSION = 4;
+export const PROJECT_FORMAT_VERSION = 5;
 export const PROJECT_TITLE_MAX_LENGTH = 80;
 
 export type ProjectOrigin = 'create' | 'import';

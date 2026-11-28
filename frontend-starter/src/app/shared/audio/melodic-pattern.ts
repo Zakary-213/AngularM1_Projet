@@ -168,6 +168,8 @@ export interface MelodicPattern {
 
 /** Limite partagée avec le serveur (`PROJECT_LIMITS.maxNotesPerPattern`). */
 export const MAX_NOTES_PER_PATTERN = 512;
+/** Résolution d'une prise libre : environ 0,07 à 0,25 ms aux tempos du studio. */
+export const MIN_NOTE_DURATION_STEPS = 1 / 1024;
 export const MIN_MIDI_PITCH = 0;
 export const MAX_MIDI_PITCH = 127;
 export const DEFAULT_NOTE_VELOCITY = 0.8;
@@ -260,13 +262,15 @@ export function addNote(
   id = createNoteId(),
 ): AddNoteResult {
   const length = patternSteps(pattern);
-  if (!isValidPitch(note.pitch) || !Number.isInteger(note.startStep) || note.startStep < 0 || note.startStep >= length) {
+  if (!isValidPitch(note.pitch) || !Number.isFinite(note.startStep) || note.startStep < 0 ||
+      note.startStep > length - MIN_NOTE_DURATION_STEPS || !Number.isFinite(note.durationSteps) ||
+      note.durationSteps < MIN_NOTE_DURATION_STEPS) {
     return { error: 'Note hors du pattern.' };
   }
   if (pattern.notes.length >= MAX_NOTES_PER_PATTERN) {
     return { error: `${MAX_NOTES_PER_PATTERN} notes maximum par pattern.` };
   }
-  const durationSteps = clamp(Math.round(note.durationSteps) || 1, 1, length - note.startStep);
+  const durationSteps = Math.min(note.durationSteps, length - note.startStep);
   const created: MidiNote = { id, pitch: note.pitch, startStep: note.startStep, durationSteps, velocity: clampVelocity(note.velocity ?? DEFAULT_NOTE_VELOCITY) };
   if (overlaps(pattern.notes, created)) {
     return { error: 'Une note de même hauteur occupe déjà ce pas.' };
@@ -297,10 +301,10 @@ export function moveNote(pattern: MelodicPattern, id: string, deltaSteps: number
   }));
 }
 
-/** Allonge ou raccourcit une note par la fin (au moins un pas, jusqu'à la fin du pattern). */
+/** Allonge ou raccourcit une note par la fin, jusqu'à la fin du pattern. */
 export function resizeNote(pattern: MelodicPattern, id: string, deltaSteps: number): MelodicPattern {
   const length = patternSteps(pattern);
-  return replaceNote(pattern, id, note => ({ ...note, durationSteps: clamp(note.durationSteps + Math.round(deltaSteps), 1, length - note.startStep) }));
+  return replaceNote(pattern, id, note => ({ ...note, durationSteps: clamp(note.durationSteps + Math.round(deltaSteps), Math.min(1, note.durationSteps), length - note.startStep) }));
 }
 
 export function setNoteVelocity(pattern: MelodicPattern, id: string, velocity: number): MelodicPattern {
@@ -318,7 +322,7 @@ export function removeNote(pattern: MelodicPattern, id: string): MelodicPattern 
 export function setPatternBars(pattern: MelodicPattern, bars: MelodicBars): MelodicPattern {
   const length = bars * STEPS_PER_BAR;
   const notes = pattern.notes
-    .filter(note => note.startStep < length)
+    .filter(note => note.startStep <= length - MIN_NOTE_DURATION_STEPS)
     .map(note => ({ ...note, durationSteps: Math.min(note.durationSteps, length - note.startStep) }));
   return { ...pattern, bars, notes };
 }
@@ -354,7 +358,7 @@ export function fitPitchInRange(pitch: number, range: PitchRange): number {
 
 /** Notes qui commencent au pas `step` du pattern (lecture et export). */
 export function notesStartingAt(pattern: MelodicPattern, step: number): MidiNote[] {
-  return pattern.notes.filter(note => note.startStep === step);
+  return pattern.notes.filter(note => Math.floor(note.startStep) === step);
 }
 
 /** Nom d'une note en notation française, octave scientifique : 60 → « Do4 », 69 → « La4 ». */
@@ -390,6 +394,8 @@ export function cellAtPoint(
 /** Description d'une note pour les lecteurs d'écran (positions 1-indexées). */
 export function describeNote(note: MidiNote): string {
   const bar = Math.floor(note.startStep / STEPS_PER_BAR) + 1;
-  const stepInBar = (note.startStep % STEPS_PER_BAR) + 1;
-  return `${noteName(note.pitch)}, mesure ${bar} pas ${stepInBar}, ${note.durationSteps} pas, vélocité ${Math.round(note.velocity * 100)} %`;
+  const stepInBar = noteStepFormat.format((note.startStep % STEPS_PER_BAR) + 1);
+  return `${noteName(note.pitch)}, mesure ${bar} pas ${stepInBar}, ${noteStepFormat.format(note.durationSteps)} pas, vélocité ${Math.round(note.velocity * 100)} %`;
 }
+
+const noteStepFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });

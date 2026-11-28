@@ -384,7 +384,7 @@ test("M10 : refuse une version corrigée qui désigne le fichier d'un autre comp
   assert.match(response.body.message, /Fichier audio/);
 });
 
-test("M10 : un projet au format v1 s'ouvre tel quel et passe en v3 à la sauvegarde", async () => {
+test("Un projet au format v1 s'ouvre tel quel et passe au format courant à la sauvegarde", async () => {
   const { body: project } = await createProject(alice);
   store.get(project.id).set("formatVersion", 1);
   assert.equal((await call(alice, "GET", `/${project.id}`)).body.formatVersion, 1);
@@ -392,6 +392,24 @@ test("M10 : un projet au format v1 s'ouvre tel quel et passe en v3 à la sauvega
   assert.equal(saved.status, 200);
   assert.equal(saved.body.formatVersion, PROJECT_FORMAT_VERSION);
   assert.equal(saved.body.bpm, 100);
+});
+
+test("#84 : un projet au format 4 accepte une prise libre, relue sans arrondi au format 5", async () => {
+  const { body: project } = await createProject(alice);
+  const route = `/${project.id}`;
+  store.get(project.id).set("formatVersion", 4);
+  const notes = [
+    { pitch: 60, startStep: 0, durationSteps: 4, velocity: 0.8 },
+    { pitch: 67, startStep: 6.125, durationSteps: 0.375, velocity: 0.72 },
+  ];
+  const saved = await call(alice, "PUT", route, {
+    revision: 0,
+    patterns: [{ id: "piano-1", name: "Piano", instrument: "piano", bars: 1, notes }],
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.formatVersion, 5);
+  const reopened = await call(alice, "GET", route);
+  assert.deepEqual(reopened.body.patterns[0].notes, notes);
 });
 
 test("#64 : trois pistes vocales gardent leurs prises, leur mix, leur correction et la piste armée", async () => {

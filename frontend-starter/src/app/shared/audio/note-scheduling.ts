@@ -19,6 +19,8 @@ export interface ScheduledNote {
   readonly params: InstrumentParams;
   readonly pitch: number;
   readonly velocity: number;
+  /** Fraction du pas à attendre avant le début réel de la note. */
+  readonly offsetSteps: number;
   /** Durée jouée en pas : coupée à la fin du clip. */
   readonly durationSteps: number;
 }
@@ -52,13 +54,15 @@ export function notesAtSongStep(clips: InstrumentClips, patterns: readonly Melod
     const clipEndStep = (clip.startBar + clip.lengthBars) * STEPS_PER_BAR;
     const localStep = (songStep - clipStartStep) % patternSteps(pattern);
     for (const note of notesStartingAt(pattern, localStep)) {
+      const offsetSteps = note.startStep - localStep;
       notes.push({
         track,
         instrument: pattern.instrument,
         params: pattern.params,
         pitch: note.pitch,
         velocity: note.velocity,
-        durationSteps: Math.min(note.durationSteps, clipEndStep - songStep),
+        offsetSteps,
+        durationSteps: Math.min(note.durationSteps, clipEndStep - songStep - offsetSteps),
       });
     }
   }
@@ -70,12 +74,14 @@ export function notesAtSongStep(clips: InstrumentClips, patterns: readonly Melod
  * pattern étant répété depuis le début du morceau, sur la piste `track`.
  */
 export function auditionNotesAt(pattern: MelodicPattern, track: InstrumentTrackId, songStep: number): ScheduledNote[] {
-  return notesStartingAt(pattern, songStep % patternSteps(pattern)).map(note => ({
+  const localStep = songStep % patternSteps(pattern);
+  return notesStartingAt(pattern, localStep).map(note => ({
     track,
     instrument: pattern.instrument,
     params: pattern.params,
     pitch: note.pitch,
     velocity: note.velocity,
+    offsetSteps: note.startStep - localStep,
     durationSteps: note.durationSteps,
   }));
 }

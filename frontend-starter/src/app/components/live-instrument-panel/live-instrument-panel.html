@@ -1,7 +1,10 @@
-<section class="live-panel" aria-labelledby="live-instrument-heading">
-  <h2 id="live-instrument-heading">Jouer en direct</h2>
+<section class="live-panel" [class.recording]="recordingActive()" aria-labelledby="live-instrument-heading">
+  <h2 id="live-instrument-heading">{{ recordingInstrument() ? 'Clavier d’enregistrement' : 'Jouer en direct' }}</h2>
   <div class="live-controls">
-    <div class="live-field instrument-field">
+    @if (recordingInstrument()) {
+      <p>Instrument joué · {{ instrumentName() }}</p>
+    } @else {
+      <div class="live-field instrument-field">
       <span>Instrument joué</span>
       <details #instrumentPicker class="instrument-picker" (focusout)="onInstrumentPickerFocusOut($event)"
         (keydown.escape)="instrumentPicker.open = false; instrumentToggle.focus()">
@@ -18,7 +21,8 @@
           }
         </div>
       </details>
-    </div>
+      </div>
+    }
     <label class="live-field">
       <span>Volume du jeu <output>{{ volumePercent() }} %</output></span>
       <input #volume type="range" min="0" max="100" [value]="volumePercent()" (input)="live.setVolume(volume.valueAsNumber / 100)" />

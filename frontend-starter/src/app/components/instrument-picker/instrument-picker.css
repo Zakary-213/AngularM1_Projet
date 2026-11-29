@@ -11,6 +11,7 @@
 .picker-head h3 { margin: 0 0 4px; font-size: 15px; }
 .muted { color: var(--muted); font-size: 12px; margin: 0; max-width: 70ch; }
 .close { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+.view-mode { margin-top: .65rem; min-height: 44px; }
 h4 { margin: 14px 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 
 .cards {
@@ -18,11 +19,12 @@ h4 { margin: 14px 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 8px;
 }
 .card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;

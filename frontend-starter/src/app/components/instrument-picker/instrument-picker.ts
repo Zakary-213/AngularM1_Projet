@@ -1,38 +1,25 @@
-import { Component, ElementRef, OnDestroy, afterNextRender, inject, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, ElementRef, OnDestroy, afterNextRender, inject, input, output, signal } from '@angular/core';
+import { InstrumentCarouselComponent } from '../instrument-carousel/instrument-carousel';
+import { INSTRUMENT_HINTS, pickerTrackName } from './instrument-description';
 import {
   INSTRUMENT_FAMILIES,
   INSTRUMENT_FAMILY_LABELS,
   INSTRUMENT_LABELS,
   InstrumentFamily,
   InstrumentId,
-  defaultTrackFor,
   instrumentsOfFamily,
 } from '../../shared/audio/melodic-pattern';
 import { SOUND_LIBRARY } from '../../shared/audio/sound-library';
 import { SoundPreviewService } from '../../shared/audio/sound-preview.service';
 
-/** Phrase courte qui aide à choisir : à quoi sert l'instrument dans un morceau. */
-const INSTRUMENT_HINTS: Readonly<Record<InstrumentId, string>> = {
-  piano: 'Accords et mélodies',
-  organ: 'Son tenu, ambiance gospel',
-  acousticGuitar: 'Cordes pincées, folk',
-  electricGuitar: 'Son saturé, rock',
-  bass808: 'Sub grave du rap',
-  electricBass: 'Basse jouée aux doigts',
-  strings: 'Nappe d’orchestre',
-  brass: 'Cuivres puissants',
-  flute: 'Mélodie aérienne',
-  synth: 'Lead électronique',
-  pad: 'Fond d’ambiance',
-  bells: 'Clochettes, boîte à musique',
-};
-
 /**
- * Sélecteur d'instruments : cartes groupées par famille, préécoute et ajout en un clic.
+ * Sélecteur d'instruments : le carrousel et les cartes ont la même destination.
  * Le composant ne modifie pas le projet : il émet l'instrument choisi.
  */
 @Component({
   selector: 'app-instrument-picker',
+  imports: [InstrumentCarouselComponent, NgTemplateOutlet],
   templateUrl: './instrument-picker.html',
   styleUrl: './instrument-picker.css',
 })
@@ -49,15 +36,27 @@ export class InstrumentPickerComponent implements OnDestroy {
   readonly hints = INSTRUMENT_HINTS;
   readonly playingId = this.previewService.playingId;
   readonly previewError = this.previewService.error;
+  readonly allowCarousel = signal(false);
+  readonly showCards = signal(false);
 
   constructor() {
     // Ouvert depuis la timeline, le sélecteur peut être hors de l'écran : on l'amène en vue et on y place le focus.
     const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    const destroy = inject(DestroyRef);
     afterNextRender(() => {
       const title = host.nativeElement.querySelector<HTMLElement>('#picker-title');
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       host.nativeElement.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       title?.focus({ preventScroll: true });
+      if (!window.matchMedia || typeof WebGL2RenderingContext === 'undefined') return;
+      const media = window.matchMedia('(min-width: 720px) and (prefers-reduced-motion: no-preference)');
+      const update = () => {
+        if (host.nativeElement.contains(document.activeElement)) title?.focus({ preventScroll: true });
+        this.allowCarousel.set(media.matches);
+      };
+      update();
+      media.addEventListener('change', update);
+      destroy.onDestroy(() => media.removeEventListener('change', update));
     });
   }
 
@@ -66,7 +65,7 @@ export class InstrumentPickerComponent implements OnDestroy {
   }
 
   trackName(instrument: InstrumentId): string {
-    return this.destination() ?? (defaultTrackFor(instrument) === 'bass' ? 'Basse' : 'Mélodie');
+    return pickerTrackName(instrument, this.destination());
   }
 
   isPlaying(instrument: InstrumentId): boolean {

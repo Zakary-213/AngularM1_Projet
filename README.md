@@ -173,7 +173,7 @@ flowchart TB
 |---|---|---|
 | Frontend | Angular 22, TypeScript strict, Signals, Angular Material | Pages, état du studio, accessibilité |
 | Moteur audio | Web Audio API native, MediaRecorder, OfflineAudioContext | Lecture synchronisée, instruments, enregistrement, export WAV |
-| 3D | three.js 0.187 (MIT), chunk séparé | Hero interactif de la page d'accueil |
+| 3D | three.js 0.187 (MIT), chargé à la demande | Visite du studio sur l’accueil et carrousel d’instruments |
 | Backend | Node.js, Express 5, Multer, bcryptjs, jsonwebtoken | API REST, droits, uploads |
 | Données | MongoDB + Mongoose 9 | Utilisateurs, métadonnées des pistes et projets |
 | Stockage audio | Disque serveur | Octets audio séparés des documents MongoDB |
@@ -429,6 +429,15 @@ Règles : l'auteur vient du JWT, jamais du corps ; seuls `projectId`, `title` et
 ## Journal
 
 Choix techniques, fonctionnalités réalisées, tests exécutés et limites, mission par mission.
+
+### 29 novembre 2026 — Choisir et jouer un instrument en 3D (#82)
+
+- Dans le studio, **Ajouter un instrument** ouvre le carrousel des douze instruments. La famille, le nom et la piste de destination accompagnent le modèle au premier plan. Les flèches, les boutons, le glissement horizontal et la molette font défiler les instruments. Sur le modèle, **Espace** lance la préécoute et **Entrée** place l’instrument dans l’arrangement.
+- Le curseur **Tourner l’instrument** permet de l’examiner sur 360°. **Vue de jeu** ramène les touches ou les cordes face au musicien. La caméra en perspective montre l’épaisseur de la caisse. Le violon, son archet et les guitares reposent sur des supports ajustés à leur position.
+- Les touches, cordes, pistons et pads jouent les notes du moteur du studio. Le panneau **Notes au clavier** indique les raccourcis et permet aussi de jouer chaque hauteur avec un bouton. Les cartes d’écoute et d’ajout prennent le relais sous 720 px, avec la réduction des animations ou si WebGL 2 échoue.
+- Les [modèles du carrousel](frontend-starter/src/app/components/instrument-carousel/instrument-model.ts) sont des formes originales construites en code pour ce projet. Ils n’incorporent aucun modèle, texture ou son sous licence tierce. La bibliothèque de rendu Three.js est distribuée sous [licence MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE).
+- Mesure sur deux builds de production avec `npm run build -- --stats-json`. L’entrée directe dans le studio passe de 742 582 à 743 838 octets de JavaScript brut, imports statiques compris (+1 256 octets). Depuis l’éditeur de notes, ouvrir le carrousel à cache froid charge 24,64 ko pour le sélecteur 3D et 593,88 ko pour le moteur partagé avec l’accueil (environ 132 ko transférés selon le build). Le rendu s’arrête au repos et dans un onglet masqué. Fermer le panneau libère la scène et son contexte WebGL.
+- Les 421 tests frontend passent avec `npm test`. Les tests des douze modèles vérifient que leurs notes sont accessibles depuis la vue de jeu et que la rotation garde chaque instrument au-dessus de son socle. Le parcours au navigateur couvre le jeu sur le modèle, le retour en vue de jeu, la sélection, l’ajout à l’arrangement et le retour du focus. La mise en page a été vérifiée de 360 à 1 440 px, dont 640 et 768 px. À 768 et 1 440 px, le curseur, le bouton de retour et le sélecteur sont alignés et mesurent chacun 44 px de haut. Akram a confirmé que la préécoute et l’ajout d’un instrument fonctionnent dans Firefox à 200 % de zoom.
 
 ### 29 novembre 2026 — Vocabulaire du studio (#79)
 

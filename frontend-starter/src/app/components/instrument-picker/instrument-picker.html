@@ -2,7 +2,7 @@
   <header class="picker-head">
     <div>
       <h3 id="picker-title" tabindex="-1">Ajouter un instrument</h3>
-      <p class="muted">Écoutez avec ▷, puis « Ajouter » : l’instrument est placé dans l’arrangement, à la tête de lecture, et s’ouvre ici pour poser vos notes.</p>
+      <p class="muted">Écoutez un instrument puis ajoutez-le à la tête de lecture pour écrire vos notes.</p>
     </div>
     <button type="button" class="close" (click)="closed.emit()" aria-label="Fermer le choix d’instrument">✕</button>
   </header>
@@ -11,6 +11,24 @@
     <p class="error" role="alert">{{ error }}</p>
   }
 
+  @if (allowCarousel()) {
+    <button type="button" class="view-mode" (click)="showCards.set(!showCards())">
+      {{ showCards() ? 'Afficher le carrousel 3D' : 'Afficher les cartes' }}
+    </button>
+  }
+  @if (allowCarousel() && !showCards()) {
+    @defer (on immediate) {
+      <app-instrument-carousel [playingId]="playingId()" [destination]="destination()" (listen)="preview($event)" (picked)="picked.emit($event)"
+        (unavailable)="allowCarousel.set(false)" />
+    } @placeholder {
+      <p role="status" class="muted">Chargement des instruments 3D…</p>
+    } @error {
+      <ng-container [ngTemplateOutlet]="cards" />
+    }
+  } @else {
+    <ng-container [ngTemplateOutlet]="cards" />
+  }
+  <ng-template #cards>
   @for (family of families; track family) {
     <h4>{{ familyLabels[family] }}</h4>
     <ul class="cards">
@@ -28,4 +46,5 @@
       }
     </ul>
   }
+  </ng-template>
 </section>

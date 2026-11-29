@@ -1,0 +1,55 @@
+<div class="gallery">
+  <div class="stage-head">
+    <div aria-live="polite" aria-atomic="true">
+      <span class="family">{{ family() }}</span>
+      <h4>{{ labels[selected()] }}</h4>
+      <span class="description">{{ description() }}</span>
+    </div>
+    <div class="view-controls">
+      <label class="angle">Tourner l’instrument
+        <input #angle type="range" min="-180" max="180" step="1" [value]="viewAngle()"
+          [attr.aria-valuetext]="viewAngle() + ' degrés'" (input)="turn(angle.valueAsNumber)" />
+      </label>
+      <button type="button" (click)="turn(playingAngle)" [disabled]="viewAngle() === playingAngle">Vue de jeu</button>
+      <label>Choisir un instrument
+        <select #choice (change)="choose(choice.value)">
+          @for (group of families; track group.name) {
+            <optgroup [label]="group.name">
+              @for (id of group.instruments; track id) {
+                <option [value]="id" [selected]="id === selected()">{{ labels[id] }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </label>
+    </div>
+  </div>
+  <div class="stage">
+    <canvas #stage role="group" tabindex="0" [attr.aria-label]="'Jouer sur l’instrument ' + labels[selected()]"
+      aria-describedby="carousel-help" (pointerdown)="pointerDown($event)" (pointerup)="pointerEnd($event)"
+      (pointercancel)="pointerEnd($event)" (lostpointercapture)="pointerEnd($event)"
+      (webglcontextlost)="unavailable.emit()"></canvas>
+    <button class="previous" type="button" aria-label="Instrument précédent" (click)="move(-1)">←</button>
+    <button class="next" type="button" aria-label="Instrument suivant" (click)="move(1)">→</button>
+    @if (lastNote() !== null) { <span class="note">{{ noteName(lastNote()!) }}</span> }
+  </div>
+  <div class="actions">
+    <p id="carousel-help">Cliquez sur l’instrument pour jouer, ou utilisez les lettres du clavier.
+      Faites glisser, tournez la molette ou utilisez ← et → pour changer d’instrument.</p>
+    <button type="button" (click)="listen.emit(selected())" [attr.aria-label]="'Écouter ' + labels[selected()]">
+      {{ playingId() === 'instrument-' + selected() ? '♪ En écoute' : '▷ Écouter' }} <kbd>Espace</kbd>
+    </button>
+    <button class="add" type="button" (click)="picked.emit(selected())" [attr.aria-label]="'Ajouter ' + labels[selected()]">Ajouter <kbd>Entrée</kbd></button>
+  </div>
+  <details><summary>Notes au clavier</summary>
+    <p>Les lettres indiquent les raccourcis sur le modèle. Quand deux lettres figurent sur une touche, la première correspond à AZERTY et la seconde à QWERTY.</p>
+    <div class="notes">
+      @for (note of notes(); track note.pitch) {
+        <button type="button" (click)="live.preview(note.pitch); lastNote.set(note.pitch)" [attr.aria-label]="'Jouer ' + noteName(note.pitch)">
+          {{ noteName(note.pitch) }} @if (note.shortcut) { <kbd>{{ note.shortcut }}</kbd> }
+        </button>
+      }
+    </div>
+  </details>
+  @if (live.error(); as error) { <p role="alert">{{ error }}</p> }
+</div>

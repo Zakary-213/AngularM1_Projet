@@ -79,7 +79,12 @@
                 <p class="by">Par <b>{{ publication.author.name }}</b> · {{ formatDate(publication.createdAt) }}</p>
                 <p class="facts">{{ publication.bpm }} BPM · {{ keyLabel(publication.key) }} · {{ formatDuration(publication.durationSeconds) }}</p>
                 @if (publication.description) { <p class="description">{{ publication.description }}</p> }
-                <audio controls preload="none" [src]="audioUrl(publication)" [attr.aria-label]="'Écouter ' + publication.title"></audio>
+                <audio controls preload="none" [src]="audioUrl(publication)" [attr.aria-label]="'Écouter ' + publication.title"
+                  [attr.aria-describedby]="playbackErrors()[publication.id] ? 'playback-error-' + publication.id : null"
+                  (error)="onPlaybackError(publication)" (playing)="clearPlaybackError(publication)"></audio>
+                @if (playbackErrors()[publication.id]; as message) {
+                  <p class="error" role="alert" [id]="'playback-error-' + publication.id">{{ message }}</p>
+                }
               </div>
             </li>
           }

@@ -2,8 +2,9 @@ import mongoose from "mongoose";
 
 /*
  * Morceau publié (#80) : le mix final d'un projet, séparé du projet éditable.
- * Le fichier audio reste sur le disque du serveur (data/publications) ;
- * storedName est son nom technique, jamais exposé par toPublic().
+ * Le fichier audio est dans GridFS (bucket « publications », #96) ;
+ * audioFileId est sa référence, jamais exposée par toPublic(). Les anciens
+ * documents n'ont que storedName (fichier resté sur le disque de l'auteur).
  * Le projet source reste privé : seul ce mix devient public.
  */
 
@@ -32,7 +33,9 @@ const schema = new mongoose.Schema(
     bpm: { type: Number, required: true, min: 1 },
     key: { type: keySchema, required: true },
     durationSeconds: { type: Number, required: true, min: 0, max: PUBLICATION_LIMITS.maxDurationSeconds },
-    storedName: { type: String, required: true, select: false },
+    audioFileId: { type: mongoose.Schema.Types.ObjectId, select: false },
+    // Ancien stockage disque (avant #96), conservé pour lire les anciens documents.
+    storedName: { type: String, select: false },
     mimeType: { type: String, required: true },
     size: { type: Number, required: true, min: 0 },
   },

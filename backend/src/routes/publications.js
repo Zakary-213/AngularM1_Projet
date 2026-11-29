@@ -1,26 +1,21 @@
 import express from "express";
 import multer from "multer";
 import mongoose from "mongoose";
-import crypto from "node:crypto";
-import fs from "node:fs";
-import fsPromises from "node:fs/promises";
-import path from "node:path";
 import { MusicalProject } from "../models/MusicalProject.js";
 import { Publication, PUBLICATION_LIMITS, publicationToPublic } from "../models/Publication.js";
 import { User } from "../models/User.js";
+import { publicationAudio } from "../services/publication-audio.js";
 
 /*
  * Routes /api/publications (#80).
  * - Lecture publique : liste paginée, détail et écoute du mix publié.
  * - Écriture authentifiée : publier le mix d'un projet dont on est propriétaire,
  *   retirer une de ses publications.
- * Flux d'un envoi : multipart/form-data -> Multer (taille, type, nom généré)
+ * Flux d'un envoi : multipart/form-data -> Multer (taille, type, en mémoire)
  * -> signature et durée du WAV -> champs texte -> droits sur le projet
- * -> métadonnées MongoDB. Toute étape refusée supprime le fichier reçu.
+ * -> GridFS (#96) -> métadonnées MongoDB. Un envoi refusé n'écrit rien ;
+ * si la création du document échoue, le fichier GridFS est supprimé.
  */
-
-/** Dossier des mix publiés, séparé des fichiers privés (data/uploads). */
-export const PUBLICATIONS_DIR = path.resolve("data/publications");
 
 /**
  * 60 Mo : environ 5 min 56 s de WAV stéréo 16 bits à 44,1 kHz, le format
@@ -32,8 +27,7 @@ const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 50;
 /** Taille lue pour trouver les blocs « fmt » et « data » de l'en-tête WAV. */
 const WAV_HEADER_BYTES = 4096;
-
-fs.mkdirSync(PUBLICATIONS_DIR, { recursive: true });
+const MISSING_AUDIO_MESSAGE = "Fichier audio indisponible sur ce serveur";
 
 class PublicationError extends Error {
   constructor(status, message) {
@@ -43,11 +37,8 @@ class PublicationError extends Error {
 }
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: (_request, _file, callback) => callback(null, PUBLICATIONS_DIR),
-    // Le nom vient du serveur, jamais du nom de fichier envoyé.
-    filename: (_request, _file, callback) => callback(null, `${crypto.randomUUID()}.wav`),
-  }),
+  // En mémoire (60 Mo maximum) : le fichier n'est écrit dans GridFS qu'une fois validé.
+  storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PUBLICATION_SIZE, files: 1, fields: 5 },
   fileFilter: (_request, file, callback) => {
     if (WAV_TYPES.has(file.mimetype)) return callback(null, true);
@@ -74,44 +65,59 @@ function receiveAudio(req, res, next) {
  * Lit l'en-tête RIFF/WAVE et renvoie la durée en secondes, ou null si le
  * fichier n'est pas un WAV PCM lisible. Le type annoncé par le navigateur ne suffit pas.
  */
-export async function wavDurationSeconds(filePath, fileSize) {
-  const handle = await fsPromises.open(filePath, "r");
-  try {
-    const header = Buffer.alloc(Math.min(WAV_HEADER_BYTES, fileSize));
-    await handle.read(header, 0, header.length, 0);
-    if (header.length < 12 || header.toString("ascii", 0, 4) !== "RIFF" || header.toString("ascii", 8, 12) !== "WAVE") {
-      return null;
-    }
-    let byteRate = 0;
-    let offset = 12;
-    while (offset + 8 <= header.length) {
-      const id = header.toString("ascii", offset, offset + 4);
-      const size = header.readUInt32LE(offset + 4);
-      const body = offset + 8;
-      if (id === "fmt " && body + 12 <= header.length) {
-        byteRate = header.readUInt32LE(body + 8);
-      } else if (id === "data") {
-        if (byteRate <= 0) return null;
-        // Taille réelle si l'en-tête annonce plus que le fichier (rendu interrompu).
-        const dataBytes = Math.min(size, fileSize - body);
-        return dataBytes > 0 ? dataBytes / byteRate : null;
-      }
-      offset = body + size + (size % 2);
-    }
+export function wavDurationSeconds(buffer) {
+  const header = buffer.subarray(0, WAV_HEADER_BYTES);
+  if (header.length < 12 || header.toString("ascii", 0, 4) !== "RIFF" || header.toString("ascii", 8, 12) !== "WAVE") {
     return null;
-  } finally {
-    await handle.close();
+  }
+  let byteRate = 0;
+  let offset = 12;
+  while (offset + 8 <= header.length) {
+    const id = header.toString("ascii", offset, offset + 4);
+    const size = header.readUInt32LE(offset + 4);
+    const body = offset + 8;
+    if (id === "fmt " && body + 12 <= header.length) {
+      byteRate = header.readUInt32LE(body + 8);
+    } else if (id === "data") {
+      if (byteRate <= 0) return null;
+      // Taille réelle si l'en-tête annonce plus que le fichier (rendu interrompu).
+      const dataBytes = Math.min(size, buffer.length - body);
+      return dataBytes > 0 ? dataBytes / byteRate : null;
+    }
+    offset = body + size + (size % 2);
+  }
+  return null;
+}
+
+async function removeAudio(fileId) {
+  try {
+    await publicationAudio.remove(fileId);
+    console.log(`[publications] Fichier GridFS supprimé : ${fileId}`);
+  } catch (error) {
+    // Pas de catch vide : un fichier orphelin doit rester visible dans les logs.
+    console.error(`[publications] Fichier GridFS non supprimé : ${fileId}`, error);
   }
 }
 
-async function removeFile(filePath) {
-  try {
-    await fsPromises.unlink(filePath);
-    console.log(`[publications] Fichier supprimé : ${path.basename(filePath)}`);
-  } catch (error) {
-    // Pas de catch vide : un fichier orphelin doit rester visible dans les logs.
-    console.error(`[publications] Fichier non supprimé : ${path.basename(filePath)}`, error);
+/**
+ * Analyse un en-tête Range « bytes=début-fin » pour un fichier de `size` octets.
+ * Renvoie { start, end } (end inclus), null sans en-tête, ou "invalid".
+ */
+export function parseRange(header, size) {
+  if (!header) return null;
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match || (match[1] === "" && match[2] === "")) return "invalid";
+  let start;
+  let end;
+  if (match[1] === "") {
+    // « bytes=-500 » : les 500 derniers octets.
+    start = Math.max(0, size - Number(match[2]));
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
   }
+  return start > end || start >= size ? "invalid" : { start, end };
 }
 
 function textField(value, { name, max, required }) {
@@ -184,20 +190,36 @@ export function createPublicationRouter(auth) {
     }
   });
 
-  /** Écoute publique du mix publié ; sendFile gère les requêtes Range (avance rapide). */
+  /** Écoute publique du mix publié, lu depuis GridFS avec prise en charge de Range. */
   router.get("/:id/audio", async (req, res, next) => {
     try {
       if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Publication inconnue" });
-      const publication = await Publication.findOne({ _id: req.params.id }).select("+storedName");
+      const publication = await Publication.findOne({ _id: req.params.id }).select("+audioFileId").lean();
       if (!publication) return res.status(404).json({ message: "Publication inconnue" });
-      res.type(publication.mimeType);
+      // Anciennes publications (avant #96) : fichier resté sur le disque de l'auteur.
+      const file = publication.audioFileId ? await publicationAudio.find(publication.audioFileId) : null;
+      if (!file) {
+        console.warn(`[publications] Audio introuvable pour ${req.params.id}`);
+        return res.status(404).json({ message: MISSING_AUDIO_MESSAGE });
+      }
+      const range = parseRange(req.headers.range, file.length);
+      res.set("Accept-Ranges", "bytes");
       res.set("X-Content-Type-Options", "nosniff");
-      res.sendFile(path.join(PUBLICATIONS_DIR, publication.storedName), (error) => {
-        if (error) {
-          console.error(`[publications] Erreur d'envoi audio ${publication.id}`, error);
-          if (!res.headersSent) next(error);
-        }
+      if (range === "invalid") {
+        res.set("Content-Range", `bytes */${file.length}`);
+        return res.status(416).end();
+      }
+      const { start, end } = range ?? { start: 0, end: file.length - 1 };
+      res.status(range ? 206 : 200).type(publication.mimeType);
+      res.set("Content-Length", String(end - start + 1));
+      if (range) res.set("Content-Range", `bytes ${start}-${end}/${file.length}`);
+      const stream = publicationAudio.openStream(publication.audioFileId, { start, end: end + 1 });
+      stream.on("error", (error) => {
+        console.error(`[publications] Erreur de lecture GridFS ${req.params.id}`, error);
+        if (!res.headersSent) return next(error);
+        res.destroy(error);
       });
+      stream.pipe(res);
     } catch (error) {
       console.error("[publications] Erreur de préparation de l'écoute", error);
       next(error);
@@ -210,14 +232,14 @@ export function createPublicationRouter(auth) {
       console.warn(`[publications] Envoi sans fichier par ${req.auth.sub}`);
       return res.status(400).json({ message: "Fichier audio requis" });
     }
-    const storedPath = path.join(PUBLICATIONS_DIR, req.file.filename);
+    let audioFileId = null;
     try {
       const title = textField(req.body?.title, { name: "Titre", max: PUBLICATION_LIMITS.titleMaxLength, required: true });
       const description = textField(req.body?.description, { name: "Description", max: PUBLICATION_LIMITS.descriptionMaxLength, required: false });
       const projectId = req.body?.projectId;
       if (!mongoose.isValidObjectId(projectId)) throw new PublicationError(400, "Projet requis");
 
-      const durationSeconds = await wavDurationSeconds(storedPath, req.file.size);
+      const durationSeconds = wavDurationSeconds(req.file.buffer);
       if (durationSeconds === null) throw new PublicationError(400, "Le fichier n'est pas un WAV valide");
       if (durationSeconds > PUBLICATION_LIMITS.maxDurationSeconds) {
         throw new PublicationError(400, `Morceau trop long (${PUBLICATION_LIMITS.maxDurationSeconds / 60} minutes maximum)`);
@@ -227,6 +249,7 @@ export function createPublicationRouter(auth) {
       const project = await MusicalProject.findOne({ _id: projectId, ownerId: req.auth.sub }).select("bpm key").lean();
       if (!project) throw new PublicationError(404, "Projet inconnu");
 
+      audioFileId = await publicationAudio.save(req.file.buffer, { filename: "mix.wav", contentType: "audio/wav" });
       const publication = await Publication.create({
         authorId: req.auth.sub,
         projectId,
@@ -235,7 +258,7 @@ export function createPublicationRouter(auth) {
         bpm: project.bpm,
         key: { root: project.key?.root ?? 9, scale: project.key?.scale ?? "minor" },
         durationSeconds: Math.round(durationSeconds * 100) / 100,
-        storedName: req.file.filename,
+        audioFileId,
         mimeType: "audio/wav",
         size: req.file.size,
       });
@@ -243,7 +266,7 @@ export function createPublicationRouter(auth) {
       console.log(`[publications] Publication créée : ${publication.id} (${Math.round(durationSeconds)} s)`);
       res.status(201).json(publicationToPublic(publication, author?.name));
     } catch (error) {
-      await removeFile(storedPath);
+      if (audioFileId) await removeAudio(audioFileId);
       if (error instanceof PublicationError) {
         console.warn(`[publications] Publication refusée : ${error.message}`);
         return res.status(error.status).json({ message: error.message });
@@ -253,16 +276,16 @@ export function createPublicationRouter(auth) {
     }
   });
 
-  /** Retire une publication de l'utilisateur connecté et supprime son fichier. */
+  /** Retire une publication de l'utilisateur connecté et supprime son fichier GridFS. */
   router.delete("/:id", auth, async (req, res, next) => {
     try {
       if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: "Publication inconnue" });
-      const publication = await Publication.findOneAndDelete({ _id: req.params.id, authorId: req.auth.sub }).select("+storedName");
+      const publication = await Publication.findOneAndDelete({ _id: req.params.id, authorId: req.auth.sub }).select("+audioFileId");
       if (!publication) {
         console.warn(`[publications] Retrait impossible : ${req.params.id}`);
         return res.status(404).json({ message: "Publication inconnue" });
       }
-      await removeFile(path.join(PUBLICATIONS_DIR, publication.storedName));
+      if (publication.audioFileId) await removeAudio(publication.audioFileId);
       console.log(`[publications] Publication retirée : ${publication.id}`);
       res.status(204).end();
     } catch (error) {

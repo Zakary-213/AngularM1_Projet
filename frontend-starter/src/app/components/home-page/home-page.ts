@@ -1,6 +1,11 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild, viewChildren } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { DEMO_PROJECTS } from '../../shared/models/demo-projects';
+import { NOTE_NAMES, SCALE_LABELS } from '../../shared/audio/pitch/musical-scale';
+import type { ProjectKeySignature, ProjectSummary } from '../../shared/models/musical-project.model';
+import { PREVIEW_BARS, PREVIEW_LANES } from '../../shared/models/studio-preview';
+import { AuthService } from '../../shared/services/auth.service';
+import { ProjectService } from '../../shared/services/project.service';
 import { AmbientSoundService } from '../../shared/services/ambient-sound.service';
 import type { CinematicScene } from './scene/cinematic-scene';
 
@@ -9,13 +14,16 @@ import type { CinematicScene } from './scene/cinematic-scene';
  * values (0 → 1) where the caption is fully visible; they follow the camera path.
  */
 const JOURNEY_STEPS = [
-  { id: 'studio', number: '01', title: 'Le studio', tag: 'Ton espace', text: 'Un lieu pensé pour créer, de jour comme de nuit.', from: 0.14, to: 0.36 },
+  { id: 'studio', number: '01', title: 'Le studio', tag: 'Ton espace', text: 'Batterie, instruments, voix et mixage au même endroit.', from: 0.14, to: 0.36 },
   { id: 'synth', number: '02', title: 'Le synthé', tag: 'Compose', text: 'Trouve la mélodie, pose les accords, programme tes drums.', from: 0.5, to: 0.72 },
-  { id: 'session', number: '03', title: 'La session', tag: 'Mixe & exporte', text: 'Arrange, mixe et fais sonner ton morceau.', from: 0.86, to: 1.01 },
+  { id: 'session', number: '03', title: 'La session', tag: 'Mixe & exporte', text: 'Arrange tes pistes, mixe puis exporte ton morceau.', from: 0.86, to: 1.01 },
 ] as const;
 
 /** Duration (in progress units) of a caption fading in or out. */
 const CAPTION_FADE = 0.06;
+
+/** Projets récents affichés sur l'accueil : le dernier en vedette, les suivants en liste. */
+const RECENT_PROJECTS_LIMIT = 5;
 
 const ramp = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)));
 
@@ -37,14 +45,53 @@ export class HomePageComponent {
     const step = this.steps[this.activeStep()];
     return step ? `${step.title}. ${step.text}` : '';
   });
-  readonly projects = DEMO_PROJECTS;
+  readonly auth = inject(AuthService);
+  readonly lanes = PREVIEW_LANES;
+  readonly previewBars = PREVIEW_BARS;
+  readonly bars = Array.from({ length: PREVIEW_BARS }, (_, index) => index + 1);
+
+  /** Projets récents de l'utilisateur connecté (triés par date de modification côté serveur). */
+  readonly recentProjects = signal<readonly ProjectSummary[]>([]);
+  readonly projectsState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  readonly featured = computed(() => this.recentProjects()[0] ?? null);
+  readonly others = computed(() => this.recentProjects().slice(1));
+  keyLabel(key: ProjectKeySignature): string {
+    return `${NOTE_NAMES[key.root] ?? '?'} ${SCALE_LABELS[key.scale] ?? ''}`.trim();
+  }
 
   readonly workflows = [
-    { number: '01', title: 'COMPOSEZ.', description: 'Une ligne de basse, un beat, une mélodie. Donnez une forme à ce que vous avez en tête.', link: '/studio', action: 'Créer une production' },
-    { number: '02', title: 'ENREGISTREZ.', description: 'Posez votre voix sur une instrumentale. Trouvez le bon équilibre, façonnez votre signature.', link: '/studio', action: 'Découvrir le studio' },
-    { number: '03', title: 'PARTAGEZ.', description: 'Publiez votre mix final pour le faire écouter.', link: '/publications', action: 'Voir les publications' },
+    { number: '01', title: 'Compose', description: 'Batterie en pas, éditeur de notes et instruments jouables au clavier.', link: '/studio', action: 'Créer une production' },
+    { number: '02', title: 'Enregistre', description: 'Pose ta voix sur l’instrumentale au métronome, puis corrige la justesse sans toucher à la prise originale.', link: '/studio', action: 'Découvrir le studio' },
+    { number: '03', title: 'Publie', description: 'Règle la table de mixage, exporte le mix final et publie-le pour le faire écouter.', link: '/publications', action: 'Voir les publications' },
   ];
 
+  /** Charge les derniers projets ; un visiteur non connecté voit une invitation à la place. */
+  loadRecentProjects(): void {
+    if (!this.auth.isAuthenticated() || this.projectsState() === 'loading') return;
+    this.projectsState.set('loading');
+    this.projectService.list(1, RECENT_PROJECTS_LIMIT).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (page) => {
+        this.recentProjects.set(page.items);
+        this.projectsState.set('ready');
+      },
+      error: (error: unknown) => {
+        console.error('Projets récents indisponibles', error);
+        this.projectsState.set('error');
+      },
+    });
+  }
+
+  formatUpdated(iso: string): string {
+    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  }
+
+  /** Couleur de piste réutilisée pour la vignette d'une session récente. */
+  laneColor(index: number): string {
+    return this.lanes[index % this.lanes.length].color;
+  }
+
+  private readonly projectService = inject(ProjectService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly canvasHost = viewChild.required<ElementRef<HTMLElement>>('canvasHost');
   private readonly fade = viewChild.required<ElementRef<HTMLElement>>('fade');
@@ -52,22 +99,27 @@ export class HomePageComponent {
   private readonly progressBar = viewChild.required<ElementRef<HTMLElement>>('progressBar');
   private readonly captions = viewChildren<ElementRef<HTMLElement>>('caption');
   private readonly motionPreference = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealObserver: IntersectionObserver | null = null;
   private scene: CinematicScene | null = null;
   private destroyed = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       window.removeEventListener('scroll', this.updateScroll);
       window.removeEventListener('resize', this.updateScroll);
+      this.revealObserver?.disconnect();
       this.scene?.dispose();
       this.scene = null;
     });
     // Browser only, after the hero exists. three.js is loaded on demand so it stays out of the initial bundle.
+    this.loadRecentProjects();
     afterNextRender(() => {
       window.addEventListener('scroll', this.updateScroll, { passive: true });
       window.addEventListener('resize', this.updateScroll);
       void this.startScene();
+      this.observeReveals();
     });
   }
 
@@ -89,6 +141,29 @@ export class HomePageComponent {
     const step = this.steps[index];
     const top = stage.offsetTop + range * Math.min(1, (step.from + step.to) / 2);
     window.scrollTo({ top, behavior: this.motionPreference?.matches ? 'auto' : 'smooth' });
+  }
+
+  /**
+   * Fait apparaître les sections qui suivent la scène au fil du défilement.
+   * Sans IntersectionObserver ou avec la réduction des animations, tout reste visible d'emblée.
+   */
+  private observeReveals(): void {
+    if (this.motionPreference?.matches || typeof IntersectionObserver !== 'function') return;
+    const hostElement = this.host.nativeElement;
+    const elements = Array.from(hostElement.querySelectorAll('.reveal'));
+    this.revealObserver = new IntersectionObserver((entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        // Un saut de défilement (touche Fin, ancre) peut passer un bloc sans qu'il croise l'écran :
+        // on révèle donc aussi tous les blocs placés avant celui qui apparaît.
+        for (const element of elements.slice(0, elements.indexOf(entry.target) + 1)) {
+          element.classList.add('is-visible');
+          observer.unobserve(element);
+        }
+      }
+    }, { rootMargin: '0px 0px -12% 0px' });
+    elements.forEach((element) => this.revealObserver?.observe(element));
+    hostElement.classList.add('reveal-ready');
   }
 
   private async startScene(): Promise<void> {

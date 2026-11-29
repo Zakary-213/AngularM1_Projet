@@ -430,6 +430,16 @@ Règles : l'auteur vient du JWT, jamais du corps ; seuls `projectId`, `title` et
 
 Choix techniques, fonctionnalités réalisées, tests exécutés et limites, mission par mission.
 
+### 29 novembre 2026 — Refonte visuelle « Braise cinématique » (#63)
+
+- Quatre directions de maquettes ont été comparées ; l’équipe a retenu **Braise cinématique**, qui étend à tout le site le halo orangé de l’animation 3D de l’accueil. Les couleurs viennent de la scène : nuit `#050505`, braise `#2a1608`, lampe et ruban LED `#ffb070`, ampoule `#ffd29a`, accent `#ff8a3d`.
+- Accueil : la suite de la visite prolonge la scène 3D au lieu de la couper. Le bas de la scène se fond dans la teinte des sections, la lueur de la lampe continue dessous, la numérotation reprend à 04 après les trois étapes de la caméra, et les blocs apparaissent au défilement (désactivé si la réduction des animations est demandée).
+- Version de production : plus aucune donnée inventée ni mention « maquette » ou « démonstration ». Le bloc « Reprends là où tu t’es arrêté » lit les vrais projets de l’utilisateur connecté (`GET /api/projects?page=1&limit=5`) : le dernier en vedette, les suivants dans « Sessions récentes ». Un compte sans projet voit une invitation à créer sa première session, et un visiteur une invitation à ouvrir le studio ou à se connecter ; chargement et erreur sont gérés, avec un bouton pour réessayer. Le mini-arrangement reste une illustration décorative du studio. Le pied de page affiche « Studio de création musicale ».
+- La charte est centralisée en variables CSS dans [`styles.css`](frontend-starter/src/styles.css) : fonds, panneaux en verre fumé, lignes, texte, accents, rayons, ombres et lueurs. Les feuilles des composants utilisent ces variables au lieu de couleurs codées en dur. Les titres passent en Syne (paquet [`@fontsource/syne`](https://fontsource.org/fonts/syne), licence OFL, graisses 700 et 800 seulement, chargées par sous-ensemble Unicode).
+- L’accueil garde l’intro 3D et son parcours au défilement ; seules les teintes de la scène, de l’écran du studio et des légendes changent. Les trois couvertures colorées et les trois encadrés sont remplacés par un aperçu d’arrangement de démonstration, une liste de sessions récentes et une barre d’étapes. Le carrousel 3D des instruments garde son fonctionnement avec un éclairage et un socle aux couleurs de la charte.
+- Les couleurs de pistes suivent la palette (batterie, mélodie, basse, instrumentale, voix). Les anciennes couleurs par défaut des projets déjà sauvegardés sont remplacées à la lecture ; une couleur inconnue est conservée.
+- `npm run build` passe sans avertissement et les 428 tests frontend passent avec `npm test`, dont 3 nouveaux sur les couleurs de pistes. Au navigateur : accueil, studio (arrangement, batterie, éditeur de notes, table de mixage), bibliothèque, publications et connexion à 1 280 px et 375 px, sans débordement horizontal de la page. Non vérifié au navigateur : **Mes projets** et **Mon profil**, qui demandent une session connectée.
+
 ### 29 novembre 2026 — Mix publiés lisibles depuis tous les PC (#96)
 
 - **Problème** : chaque membre lance son backend sur la même base Atlas, mais le WAV publié était écrit sur le disque local. Les autres voyaient la carte sans pouvoir l'écouter.

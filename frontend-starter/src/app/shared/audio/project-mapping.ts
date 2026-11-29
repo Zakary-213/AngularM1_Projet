@@ -6,7 +6,7 @@ import { BEATS_PER_BAR, DEFAULT_BPM, STEPS_PER_BAR, clampBpm } from './music-tim
 import { SCALE_NAMES, ScaleName } from './pitch/musical-scale';
 import { ProjectKey, UserVocalStyle } from './pitch/vocal-styles';
 import { VoiceCorrectionState, readProjectVocal, toProjectVocal } from './pitch/voice-correction-state';
-import { DEFAULT_INSTRUMENT_TRACKS, DEFAULT_VOCAL_TRACK, InstrumentTrack, VocalTrack, studioTracks } from './studio-tracks';
+import { DEFAULT_INSTRUMENT_TRACKS, DEFAULT_VOCAL_TRACK, InstrumentTrack, VocalTrack, currentTrackColor, studioTracks } from './studio-tracks';
 import { DEFAULT_DRUM_CLIPS, DrumClip } from './arrangement';
 import {
   DEFAULT_INSTRUMENT_PARAMS,
@@ -297,11 +297,11 @@ function readInstrumentTracks(project: MusicalProject): readonly InstrumentTrack
   );
   const defaultColor = DEFAULT_INSTRUMENT_TRACKS[0].color;
   if (project.formatVersion >= 4 && stored.length) {
-    return stored.map(track => ({ ...track, color: track.color ?? defaultColor }));
+    return stored.map(track => ({ ...track, color: track.color ? currentTrackColor(track.color) : defaultColor }));
   }
   return DEFAULT_INSTRUMENT_TRACKS.map(fallback => {
     const saved = stored.find(track => track.id === fallback.id);
-    return { ...fallback, name: saved?.name ?? fallback.name, color: saved?.color ?? fallback.color };
+    return { ...fallback, name: saved?.name ?? fallback.name, color: saved?.color ? currentTrackColor(saved.color) : fallback.color };
   });
 }
 
@@ -428,7 +428,7 @@ export function fromProject(project: MusicalProject): StudioState & { readonly i
     return {
       id,
       name: track.name,
-      color: track.color ?? DEFAULT_VOCAL_TRACK.color,
+      color: track.color ? currentTrackColor(track.color) : DEFAULT_VOCAL_TRACK.color,
       activeTakeId: references.some(take => take.id === track.activeClipId) ? track.activeClipId! : references.at(-1)?.id ?? null,
       settings: track.vocal ? readProjectVocal(track.vocal).state : index === 0 ? vocal.state : DEFAULT_VOCAL_TRACK.settings,
     };

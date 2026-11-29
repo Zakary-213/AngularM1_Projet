@@ -44,7 +44,7 @@
   width: min(100%, 360px);
   height: 10px;
   margin-top: 6px;
-  accent-color: #f5a623;
+  accent-color: var(--accent);
 }
 
 .note {
@@ -52,5 +52,5 @@
 }
 
 .error {
-  color: #ff8a80;
+  color: var(--danger-text);
 }

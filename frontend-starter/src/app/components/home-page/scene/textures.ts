@@ -81,39 +81,39 @@ export function dawScreenTexture(compactScreen: boolean): Texture {
   const height = 680;
   const [element, ctx] = canvas(width, height);
   const random = seededRandom(23);
-  ctx.fillStyle = '#121216';
+  ctx.fillStyle = '#120c09';
   ctx.fillRect(0, 0, width, height);
 
   // Top bar: session name and transport.
   const barTextY = compactScreen ? 49 : 36;
   const transportCenter = compactScreen ? 1020 : width / 2;
-  ctx.fillStyle = '#1b1b21';
+  ctx.fillStyle = '#1d130c';
   ctx.fillRect(0, 0, width, compactScreen ? 68 : 56);
-  ctx.fillStyle = '#f5a623';
+  ctx.fillStyle = '#ff8a3d';
   ctx.font = `600 ${compactScreen ? 54 : 22}px "DM Sans", sans-serif`;
   ctx.fillText('ZAKAT RECORD', 28, barTextY);
-  ctx.fillStyle = '#9a9aa4';
+  ctx.fillStyle = '#cbb29c';
   ctx.font = '18px "JetBrains Mono", monospace';
   ctx.fillText('Session 001 — Minuit sur la ville', compactScreen ? 490 : 230, barTextY);
-  ctx.fillStyle = '#e8e3d8';
+  ctx.fillStyle = '#fff4e8';
   ctx.fillText('92 BPM   La mineur   01:24:310', width - 420, barTextY);
   for (const [x, symbol] of [[transportCenter - 60, '■'], [transportCenter - 20, '▶'], [transportCenter + 20, '●']] as const) {
-    ctx.fillStyle = symbol === '●' ? '#e0574a' : '#e8e3d8';
+    ctx.fillStyle = symbol === '●' ? '#ff5a4a' : '#fff4e8';
     ctx.fillText(symbol, x, barTextY + 1);
   }
 
   // Track headers and lanes.
-  const tracks = [['Drums', '#f5a623'], ['808', '#c78bff'], ['Keys', '#6fd3ff'], ['Synth lead', '#8ee08e'], ['Voix', '#ff8a7a'], ['Adlibs', '#e8d6a8']];
+  const tracks = [['Batterie', '#ffd29a'], ['Mélodie', '#ffb070'], ['Basse 808', '#ff8a3d'], ['Instrumentale', '#c78bff'], ['Voix', '#f4efe4'], ['Adlibs', '#ff5a4a']];
   const laneTop = 80;
   const laneHeight = 76;
   const headerWidth = 210;
   tracks.forEach(([name, color], index) => {
     const y = laneTop + index * laneHeight;
-    ctx.fillStyle = index % 2 ? '#17171c' : '#141418';
+    ctx.fillStyle = index % 2 ? '#170f0a' : '#140d09';
     ctx.fillRect(0, y, width, laneHeight - 4);
     ctx.fillStyle = color;
     ctx.fillRect(0, y, 6, laneHeight - 4);
-    ctx.fillStyle = '#dcd7cc';
+    ctx.fillStyle = '#eadccd';
     ctx.font = '18px "DM Sans", sans-serif';
     ctx.fillText(name, 22, y + 42);
     // Clips with a simple waveform or MIDI notes inside.
@@ -126,7 +126,7 @@ export function dawScreenTexture(compactScreen: boolean): Texture {
       ctx.roundRect(x, y + 8, clipWidth, laneHeight - 20, 6);
       ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = '#121216';
+      ctx.strokeStyle = '#120c09';
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let px = 0; px < clipWidth - 8; px += 3) {
@@ -148,12 +148,12 @@ export function dawScreenTexture(compactScreen: boolean): Texture {
     ctx.lineTo(x, laneTop + tracks.length * laneHeight);
     ctx.stroke();
   }
-  ctx.fillStyle = '#f5a623';
+  ctx.fillStyle = '#ff8a3d';
   ctx.fillRect(760, 60, 3, laneTop + tracks.length * laneHeight - 60);
 
   // Mixer meters along the bottom.
   const meterTop = laneTop + tracks.length * laneHeight + 14;
-  ctx.fillStyle = '#18181d';
+  ctx.fillStyle = '#140d09';
   ctx.fillRect(0, meterTop, width, height - meterTop);
   for (let i = 0; i < 24; i++) {
     const level = 0.25 + random() * 0.6;

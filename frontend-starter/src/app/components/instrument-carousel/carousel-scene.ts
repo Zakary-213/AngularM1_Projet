@@ -30,23 +30,24 @@ export function createCarouselScene(canvas: HTMLCanvasElement) {
   generator.dispose();
   scene.environment = reflection.texture;
   scene.environmentIntensity = 0.48;
-  scene.fog = new Fog(0x242426, 9, 19);
-  scene.add(new HemisphereLight(0xe5edff, 0x544339, 0.64));
-  const key = new DirectionalLight(0xffe4bd, 2.65);
+  scene.fog = new Fog(0x1a0f08, 9, 19);
+  scene.add(new HemisphereLight(0xffe8d0, 0x2a1608, 0.64));
+  const key = new DirectionalLight(0xffe0bd, 2.65);
   key.position.set(-3.6, 6, 4.2);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, far: 18 });
   key.shadow.normalBias = 0.012;
   key.shadow.bias = -0.0003;
-  const rim = new DirectionalLight(0xc8dfff, 2.7);
+  // Contre-jour orangé : la lueur Braise de la charte (#63).
+  const rim = new DirectionalLight(0xff9a55, 2.7);
   rim.position.set(2, 3.2, -3);
   scene.add(key, rim);
   // Le haut du socle est exactement à y = 0, origine du modèle monté dessus.
   const plinth = new LatheGeometry([
     [0, -0.16], [2.21, -0.16], [2.28, -0.11], [2.28, -0.045], [2.23, 0], [0, 0],
   ].map(([r, y]) => new Vector2(r, y)), 80);
-  const finish = new MeshStandardMaterial({ color: 0x343338, metalness: 0.36, roughness: 0.47 });
+  const finish = new MeshStandardMaterial({ color: 0x2a1d15, metalness: 0.36, roughness: 0.47 });
   const floor = new Mesh(new PlaneGeometry(80, 80), new ShadowMaterial({ opacity: 0.32 }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.165;

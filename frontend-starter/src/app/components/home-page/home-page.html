@@ -8,7 +8,7 @@
       <div class="hero-center" #intro>
         <p class="hero-brand">ZAKAT RECORD</p>
         <h1 id="hero-title">Produit, pas formaté.</h1>
-        <p class="hero-caption">Entre dans le studio.<br>Ton prochain morceau commence ici.</p>
+        <p class="hero-caption">Fais défiler pour visiter le studio.</p>
         @if (sceneError()) {
           <p class="hero-notice" role="status">{{ sceneError() }}</p>
         }
@@ -57,44 +57,121 @@
   </div>
 </div>
 
-<section class="home-section selected-work" aria-labelledby="sessions-title">
-  <div class="editorial-heading">
-    <div><p class="eyebrow">01 / VOTRE ESPACE CRÉATIF</p><h2 id="sessions-title">LES SESSIONS.</h2></div>
-    <a routerLink="/projects">Tous les projets <span>↗</span></a>
+<div class="home-after">
+<section class="home-section last-session" aria-labelledby="sessions-title">
+  <div class="editorial-heading reveal">
+    <div><p class="step-number">04 <span>/ Ta session</span></p><h2 id="sessions-title">Reprends là où tu t’es arrêté<span>.</span></h2></div>
+    @if (auth.isAuthenticated()) { <a class="heading-link" routerLink="/projects">Tous les projets <span aria-hidden="true">→</span></a> }
   </div>
-  <div class="project-grid">
-    @for (project of projects; track project.title) {
-      <a class="project-card" routerLink="/studio" [attr.aria-label]="'Ouvrir la maquette de studio — ' + project.title">
-        <div [class]="'cover ' + project.color">
-          <span class="cover-topline">ZAKAT RECORD / DEMO {{ project.number }}</span>
-          <div class="cover-lines" aria-hidden="true"></div>
-          <span class="cover-number">{{ project.number }}</span>
-          <span class="cover-caption">{{ project.genre }}</span>
-          <span class="cover-open" aria-hidden="true">↗</span>
+
+  <div class="session-layout reveal">
+    <article class="panel session-preview" aria-labelledby="preview-title" aria-live="polite">
+      <div class="preview-head">
+        @if (featured(); as project) {
+          <div>
+            <p class="eyebrow">Dernière session · {{ formatUpdated(project.updatedAt) }}</p>
+            <h3 id="preview-title">{{ project.title }}</h3>
+            <p class="preview-meta">{{ project.bpm }} BPM · {{ keyLabel(project.key) }} · {{ project.trackCount }} {{ project.trackCount > 1 ? 'pistes' : 'piste' }}</p>
+          </div>
+        } @else if (projectsState() === 'loading') {
+          <div><p class="eyebrow">Tes projets</p><h3 id="preview-title">Chargement de tes sessions…</h3></div>
+        } @else if (projectsState() === 'error') {
+          <div>
+            <p class="eyebrow">Tes projets</p>
+            <h3 id="preview-title">Tes sessions n’ont pas pu être chargées</h3>
+            <p class="preview-meta">Vérifie ta connexion puis réessaie.</p>
+          </div>
+        } @else if (auth.isAuthenticated()) {
+          <div>
+            <p class="eyebrow">Nouvelle session</p>
+            <h3 id="preview-title">Ta première session t’attend</h3>
+            <p class="preview-meta">Pose un beat, enregistre ta voix, puis sauvegarde ton projet pour le retrouver ici.</p>
+          </div>
+        } @else {
+          <div>
+            <p class="eyebrow">Nouvelle session</p>
+            <h3 id="preview-title">Ton studio est prêt</h3>
+            <p class="preview-meta">Crée dans le studio sans compte ; connecte-toi pour sauvegarder et retrouver tes projets ici.</p>
+          </div>
+        }
+      </div>
+
+      <!-- Illustration de la disposition du studio, pas l'arrangement d'un projet réel. -->
+      <div class="mini-arrangement" aria-hidden="true">
+        <div class="mini-ruler">
+          <span>Mesure</span>
+          <div>@for (bar of bars; track bar) { <span>{{ bar }}</span> }</div>
         </div>
-        <div class="project-title"><h3>{{ project.title }}</h3><span>↗</span></div>
-        <p>{{ project.genre }} <span>·</span> {{ project.bpm }} BPM</p>
-        <div class="card-footer"><span>{{ project.key }} / {{ project.tracks }} PISTES</span><span class="tag subtle">{{ project.status }}</span></div>
-      </a>
+        @for (lane of lanes; track lane.name) {
+          <div class="mini-lane" [style.--clip]="lane.color">
+            <span class="mini-name"><i></i>{{ lane.name }}</span>
+            <div class="mini-track">
+              @for (clip of lane.clips; track clip.start) {
+                <span class="mini-clip" [style.left.%]="clip.start / previewBars * 100" [style.width]="'calc(' + clip.length / previewBars * 100 + '% - 4px)'"></span>
+              }
+            </div>
+          </div>
+        }
+        <span class="mini-playhead"></span>
+      </div>
+
+      <div class="preview-actions">
+        @if (featured(); as project) {
+          <a class="button primary" [routerLink]="['/studio', project.id]">Reprendre « {{ project.title }} » <span aria-hidden="true">↗</span></a>
+          <a class="button" routerLink="/studio">Nouvelle session</a>
+        } @else if (projectsState() === 'error') {
+          <button type="button" class="button primary" (click)="loadRecentProjects()">Réessayer</button>
+          <a class="button" routerLink="/studio">Ouvrir le studio</a>
+        } @else if (auth.isAuthenticated()) {
+          <a class="button primary" routerLink="/studio">Ouvrir le studio <span aria-hidden="true">↗</span></a>
+        } @else {
+          <a class="button primary" routerLink="/studio">Ouvrir le studio <span aria-hidden="true">↗</span></a>
+          <a class="button" routerLink="/login">Se connecter</a>
+        }
+      </div>
+    </article>
+
+    @if (others().length > 0) {
+      <aside class="panel recent-sessions" aria-labelledby="recent-title">
+        <h3 id="recent-title">Sessions récentes</h3>
+        <ul>
+          @for (project of others(); track project.id; let i = $index) {
+            <li>
+              <a [routerLink]="['/studio', project.id]" [attr.aria-label]="'Ouvrir ' + project.title">
+                <span class="recent-thumb" aria-hidden="true" [style.--clip]="laneColor(i + 1)"></span>
+                <span class="recent-text"><b>{{ project.title }}</b><small>{{ project.bpm }} BPM · {{ keyLabel(project.key) }}</small></span>
+                <span class="recent-date">{{ formatUpdated(project.updatedAt) }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </aside>
     }
   </div>
-  <p class="demo-note">SESSIONS DE DÉMONSTRATION — VOTRE PROCHAINE CRÉATION RESTE À ÉCRIRE.</p>
 </section>
 
-<section class="workflow-section">
-  <div class="home-section">
-    <div class="editorial-heading"><div><p class="eyebrow">02 / L’ESSENTIEL, AU MÊME ENDROIT</p><h2>DU BEAT AU MORCEAU.</h2></div><span class="section-aside">VOTRE VISION.<br>VOTRE SIGNATURE.</span></div>
-    <div class="workflow-grid">
-      @for (workflow of workflows; track workflow.number) {
-        <article>
-          <span class="workflow-number">/ {{ workflow.number }}</span>
+<section class="home-section workflow-section" aria-labelledby="workflow-title">
+  <div class="editorial-heading reveal">
+    <div><p class="step-number">05 <span>/ Le parcours</span></p><h2 id="workflow-title">Du beat au morceau<span>.</span></h2></div>
+  </div>
+  <ol class="panel workflow-steps reveal">
+    @for (workflow of workflows; track workflow.number) {
+      <li>
+        <span class="step-index">{{ workflow.number }}</span>
+        <div>
           <h3>{{ workflow.title }}</h3>
           <p>{{ workflow.description }}</p>
-          <a [routerLink]="workflow.link">{{ workflow.action }} <span>↗</span></a>
-        </article>
-      }
-    </div>
-  </div>
+          <a [routerLink]="workflow.link">{{ workflow.action }} <span aria-hidden="true">→</span></a>
+        </div>
+      </li>
+    }
+  </ol>
 </section>
 
-<section class="closing-cta"><p class="eyebrow">LE BON MOMENT, C’EST MAINTENANT.</p><h2>FAITES DU BRUIT<span>.</span></h2><p>Votre prochaine idée mérite mieux qu’une note dans votre téléphone.</p><a class="button primary" routerLink="/studio">Commencer une session <span>↗</span></a><span class="closing-caption">COMPOSEZ. ENREGISTREZ. PARTAGEZ.</span></section>
+<section class="closing-cta reveal">
+  <p class="step-number">06 <span>/ Commencer</span></p>
+  <h2>Lance une session<span>.</span></h2>
+  <p>Le studio s’ouvre sans compte. Crée-en un pour sauvegarder tes projets.</p>
+  <a class="button primary" routerLink="/studio">Commencer une session <span aria-hidden="true">↗</span></a>
+</section>
+</div>

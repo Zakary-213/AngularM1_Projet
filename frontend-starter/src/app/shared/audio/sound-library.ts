@@ -15,15 +15,15 @@ export interface SoundCategoryInfo {
   readonly tagline: string;
   readonly icon: string;
   /** Classe de couleur de la carte (styles.css). */
-  readonly color: 'lime' | 'purple' | 'peach';
+  readonly color: 'tone-amber' | 'tone-violet' | 'tone-cream';
   /** Où retrouver ces sons dans le studio. */
   readonly whereInStudio: string;
 }
 
 export const SOUND_CATEGORY_INFO: Readonly<Record<SoundCategory, SoundCategoryInfo>> = {
-  drums: { label: 'Drums & percussions', tagline: 'Le rythme avant tout', icon: '▦', color: 'lime', whereInStudio: 'Studio › onglet Batterie' },
-  instruments: { label: 'Instruments', tagline: 'Donnez vie à vos mélodies', icon: '♬', color: 'purple', whereInStudio: 'Studio › onglet Éditeur de notes' },
-  samples: { label: 'Samples & textures', tagline: 'La couleur de votre son', icon: '≋', color: 'peach', whereInStudio: 'Studio › Importer une instrumentale' },
+  drums: { label: 'Drums & percussions', tagline: 'Le rythme avant tout', icon: '▦', color: 'tone-amber', whereInStudio: 'Studio › onglet Batterie' },
+  instruments: { label: 'Instruments', tagline: 'Donnez vie à vos mélodies', icon: '♬', color: 'tone-violet', whereInStudio: 'Studio › onglet Éditeur de notes' },
+  samples: { label: 'Samples & textures', tagline: 'La couleur de votre son', icon: '≋', color: 'tone-cream', whereInStudio: 'Studio › Importer une instrumentale' },
 };
 
 /** Ce que la préécoute doit jouer : une frappe de batterie ou une note d'instrument. */

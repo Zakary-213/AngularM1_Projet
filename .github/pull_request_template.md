@@ -19,7 +19,7 @@ Closes #
 - [ ] Parcours vérifié au navigateur : console et onglet Network sans erreur
 - [ ] Testé à 360 px, tablette et bureau (si l'interface change)
 - [ ] Section « Contrat d'API » du README mise à jour (si une route change)
-- [ ] Journal du README complété
+- [ ] Journal (`docs/JOURNAL.md`) complété
 - [ ] Aucun secret, token ni fichier `.env` ajouté
 
 ## Captures / notes de test

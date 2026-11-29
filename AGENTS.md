@@ -142,7 +142,7 @@ Les règles sur les abonnements, la présence et les échanges entre collaborate
 - Ne pas committer `node_modules`, les builds, caches, secrets, exports audio et fichiers temporaires. Versionner les lockfiles.
 - Maintenir le README pour l’installation, la configuration, le lancement et les tests. Utiliser `.env.example` avec des valeurs factices.
 - Tenir le suivi des missions à jour sans cocher une fonctionnalité non vérifiée.
-- Maintenir la section « Journal » de `README.md` pour les choix techniques, fonctionnalités réalisées, résultats des tests, limites et répartition du travail ; conserver un usage cohérent du rapport IA si celui-ci est demandé.
+- Maintenir le journal [`docs/JOURNAL.md`](docs/JOURNAL.md) pour les choix techniques, fonctionnalités réalisées, résultats des tests, limites et répartition du travail ; conserver un usage cohérent du rapport IA si celui-ci est demandé.
 - Chaque membre doit pouvoir expliquer le code retenu, les dépendances et les tests. Un code généré doit être relu et compris avant intégration.
 - Ne pas ajouter de TODO vague : décrire le problème restant et son impact, ou créer une mission identifiable.
 

@@ -61,6 +61,8 @@ export class HomePageComponent {
   private readonly progressBar = viewChild.required<ElementRef<HTMLElement>>('progressBar');
   private readonly captions = viewChildren<ElementRef<HTMLElement>>('caption');
   private readonly motionPreference = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private revealObserver: IntersectionObserver | null = null;
   private scene: CinematicScene | null = null;
   private destroyed = false;
 
@@ -69,6 +71,7 @@ export class HomePageComponent {
       this.destroyed = true;
       window.removeEventListener('scroll', this.updateScroll);
       window.removeEventListener('resize', this.updateScroll);
+      this.revealObserver?.disconnect();
       this.scene?.dispose();
       this.scene = null;
     });
@@ -77,6 +80,7 @@ export class HomePageComponent {
       window.addEventListener('scroll', this.updateScroll, { passive: true });
       window.addEventListener('resize', this.updateScroll);
       void this.startScene();
+      this.observeReveals();
     });
   }
 
@@ -98,6 +102,29 @@ export class HomePageComponent {
     const step = this.steps[index];
     const top = stage.offsetTop + range * Math.min(1, (step.from + step.to) / 2);
     window.scrollTo({ top, behavior: this.motionPreference?.matches ? 'auto' : 'smooth' });
+  }
+
+  /**
+   * Fait apparaître les sections qui suivent la scène au fil du défilement.
+   * Sans IntersectionObserver ou avec la réduction des animations, tout reste visible d'emblée.
+   */
+  private observeReveals(): void {
+    if (this.motionPreference?.matches || typeof IntersectionObserver !== 'function') return;
+    const hostElement = this.host.nativeElement;
+    const elements = Array.from(hostElement.querySelectorAll('.reveal'));
+    this.revealObserver = new IntersectionObserver((entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        // Un saut de défilement (touche Fin, ancre) peut passer un bloc sans qu'il croise l'écran :
+        // on révèle donc aussi tous les blocs placés avant celui qui apparaît.
+        for (const element of elements.slice(0, elements.indexOf(entry.target) + 1)) {
+          element.classList.add('is-visible');
+          observer.unobserve(element);
+        }
+      }
+    }, { rootMargin: '0px 0px -12% 0px' });
+    elements.forEach((element) => this.revealObserver?.observe(element));
+    hostElement.classList.add('reveal-ready');
   }
 
   private async startScene(): Promise<void> {

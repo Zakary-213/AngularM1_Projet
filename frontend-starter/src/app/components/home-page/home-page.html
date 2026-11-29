@@ -57,13 +57,14 @@
   </div>
 </div>
 
+<div class="home-after">
 <section class="home-section last-session" aria-labelledby="sessions-title">
-  <div class="editorial-heading">
-    <div><p class="eyebrow">01 / Ton espace créatif</p><h2 id="sessions-title">Reprends là où tu t’es arrêté<span>.</span></h2></div>
+  <div class="editorial-heading reveal">
+    <div><p class="step-number">04 <span>/ Ta session</span></p><h2 id="sessions-title">Reprends là où tu t’es arrêté<span>.</span></h2></div>
     <a class="heading-link" routerLink="/projects">Tous les projets <span aria-hidden="true">→</span></a>
   </div>
 
-  <div class="session-layout">
+  <div class="session-layout reveal">
     <article class="panel session-preview" aria-labelledby="preview-title">
       <div class="preview-head">
         <div>
@@ -117,10 +118,10 @@
 </section>
 
 <section class="home-section workflow-section" aria-labelledby="workflow-title">
-  <div class="editorial-heading">
-    <div><p class="eyebrow">02 / L’essentiel, au même endroit</p><h2 id="workflow-title">Du beat au morceau<span>.</span></h2></div>
+  <div class="editorial-heading reveal">
+    <div><p class="step-number">05 <span>/ Le parcours</span></p><h2 id="workflow-title">Du beat au morceau<span>.</span></h2></div>
   </div>
-  <ol class="panel workflow-steps">
+  <ol class="panel workflow-steps reveal">
     @for (workflow of workflows; track workflow.number) {
       <li>
         <span class="step-index">{{ workflow.number }}</span>
@@ -134,9 +135,10 @@
   </ol>
 </section>
 
-<section class="closing-cta">
-  <p class="eyebrow">Le bon moment, c’est maintenant.</p>
+<section class="closing-cta reveal">
+  <p class="step-number">06 <span>/ À toi de jouer</span></p>
   <h2>Faites du bruit<span>.</span></h2>
   <p>Votre prochaine idée mérite mieux qu’une note dans votre téléphone.</p>
   <a class="button primary" routerLink="/studio">Commencer une session <span aria-hidden="true">↗</span></a>
 </section>
+</div>

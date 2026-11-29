@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PublicationsPageComponent, coverColor, formatDuration, keyLabel } from './publications-page';
+import { PLAYBACK_ERROR_MESSAGE, PublicationsPageComponent, coverColor, formatDuration, keyLabel } from './publications-page';
 import { AuthService } from '../../shared/services/auth.service';
 import { Publication } from '../../shared/models/publication.model';
 
@@ -46,6 +46,22 @@ describe('PublicationsPageComponent', () => {
     expect(root.textContent).toContain('92 BPM · Ré mineur · 2 min 05 s');
     expect(root.querySelector('audio')?.getAttribute('src')).toBe('/api/publications/a/audio');
     expect(root.textContent).not.toContain('Mes publications');
+  });
+
+  it('affiche un message visible quand la lecture du mix échoue (#96)', () => {
+    const { fixture, root } = setup(false);
+    http.expectOne('/api/publications?page=1&limit=12').flush(page([publication('a', 'Minuit'), publication('b', 'Aube')]));
+    fixture.detectChanges();
+    const audio = root.querySelector('audio')!;
+    audio.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    const alerts = root.querySelectorAll('.release-card [role=alert]');
+    expect(alerts.length).toBe(1);
+    expect(alerts[0].textContent).toBe(PLAYBACK_ERROR_MESSAGE);
+    expect(audio.getAttribute('aria-describedby')).toBe('playback-error-a');
+    audio.dispatchEvent(new Event('playing'));
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.release-card [role=alert]').length).toBe(0);
   });
 
   it('affiche un état vide puis une erreur avec un bouton Réessayer', () => {

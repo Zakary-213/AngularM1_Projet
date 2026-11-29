@@ -10,6 +10,9 @@ export const PUBLICATIONS_PAGE_SIZE = 12;
 /** Couleurs de pochette existantes, choisies d'après l'identifiant (stable d'une visite à l'autre). */
 const COVER_COLORS = ['lime', 'purple', 'peach', 'orange'] as const;
 
+export const PLAYBACK_ERROR_MESSAGE =
+  'Lecture impossible : le fichier audio de ce morceau est indisponible. Il a peut-être été publié avant le stockage partagé et doit être republié par son auteur.';
+
 type LoadState = 'loading' | 'loaded' | 'error';
 
 /** « 3 min 05 s » ou « 42 s ». */
@@ -60,6 +63,7 @@ export class PublicationsPageComponent {
   readonly removingId = signal<string | null>(null);
   readonly removeError = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  readonly playbackErrors = signal<Readonly<Record<string, string>>>({});
 
   readonly formatDuration = formatDuration;
   readonly keyLabel = keyLabel;
@@ -71,6 +75,21 @@ export class PublicationsPageComponent {
 
   audioUrl(publication: Publication): string {
     return this.publications.audioUrl(publication.id);
+  }
+
+  /**
+   * Erreur de lecture par publication (#96) : sans ce message, un fichier
+   * introuvable laisse le lecteur natif inerte au clic.
+   */
+  onPlaybackError(publication: Publication): void {
+    console.error('[publications] lecture impossible', { id: publication.id });
+    this.playbackErrors.update(errors => ({ ...errors, [publication.id]: PLAYBACK_ERROR_MESSAGE }));
+  }
+
+  clearPlaybackError(publication: Publication): void {
+    if (!this.playbackErrors()[publication.id]) return;
+    const { [publication.id]: _removed, ...rest } = this.playbackErrors();
+    this.playbackErrors.set(rest);
   }
 
   formatDate(iso: string): string {

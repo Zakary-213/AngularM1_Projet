@@ -792,7 +792,6 @@ flowchart LR
 
 ## ⚠️ Limites connues
 
-- Les **photos de profil** sont stockées sur le disque du backend : un autre poste branché sur la même base ne les voit pas ([#97](https://github.com/Zakary-213/AngularM1_Projet/issues/97)).
 - Les **tests de bout en bout** de la mission M11 restent à écrire ([#17](https://github.com/Zakary-213/AngularM1_Projet/issues/17)).
 - La correction vocale traite une prise enregistrée, pas la voix **en direct** pendant l'enregistrement.
 - Le studio est pensé pour l'ordinateur ; sur mobile, la navigation, les projets, l'écoute et la publication restent accessibles.

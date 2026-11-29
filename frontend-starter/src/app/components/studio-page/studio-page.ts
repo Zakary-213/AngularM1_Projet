@@ -108,6 +108,10 @@ export class StudioPageComponent implements LeaveConfirmation {
   readonly projectId = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
   readonly editorTabs: readonly EditorTab[] = ['Batterie', 'Piano Roll', 'Jouer en direct', 'Correction vocale', 'Paroles', 'Mixeur', 'Export'];
+  readonly editorTabLabels: Partial<Record<EditorTab, string>> = {
+    'Piano Roll': 'Éditeur de notes',
+    Mixeur: 'Table de mixage',
+  };
   readonly activeTab = signal<EditorTab>('Batterie');
   private readonly injector = inject(Injector);
   private readonly editorPanel = viewChild<ElementRef<HTMLElement>>('editorPanel');
@@ -178,9 +182,9 @@ export class StudioPageComponent implements LeaveConfirmation {
   readonly maxBpm = MAX_BPM;
   readonly instruments = [
     { name: 'Drum machine', type: 'Rythme & percussions', icon: '▦' },
-    { name: 'Piano', type: 'Piano Roll · accords et mélodies', icon: '♬' },
-    { name: 'Synthé', type: 'Piano Roll · nappes et leads', icon: '∿' },
-    { name: 'Basse 808', type: 'Piano Roll · basse jouée par notes', icon: '≋' },
+    { name: 'Piano', type: 'Accords et mélodies', icon: '♬' },
+    { name: 'Synthé', type: 'Nappes et mélodies', icon: '∿' },
+    { name: 'Basse 808', type: 'Basse jouée dans l’éditeur de notes', icon: '≋' },
     { name: 'Microphone', type: 'Voix & prises', icon: '♩' },
   ];
 
@@ -257,8 +261,8 @@ export class StudioPageComponent implements LeaveConfirmation {
           const box = layoutClip(clip.startBar * barSeconds - firstSecond, clip.lengthBars * barSeconds, visibleSeconds);
           if (box) {
             const range = clip.lengthBars > 1 ? `mesures ${clip.startBar + 1} à ${clip.startBar + clip.lengthBars}` : `mesure ${clip.startBar + 1}`;
-            const name = names.get(clip.patternId) ?? 'Pattern';
-            clips.push({ kind: info.id, id: clip.id, label: `${name} · ${clip.lengthBars} mes.`, ariaLabel: `Clip ${info.name} ${name}, ${range}`, ...box, pattern: 'note' });
+            const name = names.get(clip.patternId) ?? 'Partie';
+            clips.push({ kind: info.id, id: clip.id, label: `${name} · ${clip.lengthBars} mes.`, ariaLabel: `Bloc ${info.name} ${name}, ${range}`, ...box, pattern: 'note' });
           }
         }
       } else if (info.id === 'drums') {
@@ -267,8 +271,8 @@ export class StudioPageComponent implements LeaveConfirmation {
           const box = layoutClip(clip.startBar * barSeconds - firstSecond, clip.lengthBars * barSeconds, visibleSeconds);
           if (box) {
             const range = clip.lengthBars > 1 ? `mesures ${clip.startBar + 1} à ${clip.startBar + clip.lengthBars}` : `mesure ${clip.startBar + 1}`;
-            const name = names.get(clip.patternId) ?? 'Pattern';
-            clips.push({ kind: 'drum', id: clip.id, label: `${name} · ${clip.lengthBars} mes.`, ariaLabel: `Clip de batterie ${name}, ${range}`, ...box, pattern: 'note' });
+            const name = names.get(clip.patternId) ?? 'Partie';
+            clips.push({ kind: 'drum', id: clip.id, label: `${name} · ${clip.lengthBars} mes.`, ariaLabel: `Bloc de batterie ${name}, ${range}`, ...box, pattern: 'note' });
           }
         }
       } else if (info.id === 'instrumental' && instrumental) {

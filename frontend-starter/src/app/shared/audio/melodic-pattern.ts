@@ -265,10 +265,10 @@ export function addNote(
   if (!isValidPitch(note.pitch) || !Number.isFinite(note.startStep) || note.startStep < 0 ||
       note.startStep > length - MIN_NOTE_DURATION_STEPS || !Number.isFinite(note.durationSteps) ||
       note.durationSteps < MIN_NOTE_DURATION_STEPS) {
-    return { error: 'Note hors du pattern.' };
+    return { error: 'La note se trouve en dehors de la partie.' };
   }
   if (pattern.notes.length >= MAX_NOTES_PER_PATTERN) {
-    return { error: `${MAX_NOTES_PER_PATTERN} notes maximum par pattern.` };
+    return { error: `${MAX_NOTES_PER_PATTERN} notes maximum par partie.` };
   }
   const durationSteps = Math.min(note.durationSteps, length - note.startStep);
   const created: MidiNote = { id, pitch: note.pitch, startStep: note.startStep, durationSteps, velocity: clampVelocity(note.velocity ?? DEFAULT_NOTE_VELOCITY) };

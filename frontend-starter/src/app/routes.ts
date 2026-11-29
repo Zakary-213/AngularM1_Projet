@@ -18,6 +18,6 @@ export const routes: Routes = [
   { path: 'login', title: 'Connexion · Zakat Record', component: LoginPageComponent, canActivate: [guestGuard] },
   { path: 'register', title: 'Inscription · Zakat Record', component: RegisterPageComponent, canActivate: [guestGuard] },
   { path: 'profile', title: 'Mon profil · Zakat Record', component: ProfilePageComponent, canActivate: [authGuard] },
-  { path: 'tracks', component: TracksPageComponent, canActivate: [authGuard] },
+  { path: 'tracks', title: 'Instrumentales · Zakat Record', component: TracksPageComponent, canActivate: [authGuard] },
   { path: '**', redirectTo: 'home' },
 ];

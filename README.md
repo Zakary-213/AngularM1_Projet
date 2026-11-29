@@ -23,7 +23,7 @@ Composer une prod, importer une instrumentale, poser sa voix, la corriger, mixer
 ## 📑 Sommaire
 
 1. [Le projet](#-le-projet)
-2. [Fonctionnalités](#-fonctionnalités)
+2. [Fonctionnalités et glossaire](#-fonctionnalités)
 3. [État d'avancement](#-état-davancement)
 4. [Architecture](#-architecture)
 5. [Structure du dépôt](#-structure-du-dépôt)
@@ -47,8 +47,8 @@ Composer une prod, importer une instrumentale, poser sa voix, la corriger, mixer
 |---|---|
 | Partir d'un projet vide | Charger une instrumentale MP3 / WAV |
 | Drums, 808, piano, synthés, samples | Visualiser la forme d'onde |
-| Drum Rack 16 pas et Piano Roll | Régler le volume et l'égaliseur |
-| Arranger les clips sur la timeline | Placer l'instru sur la timeline |
+| Grille de batterie à 16 pas et éditeur de notes | Régler le volume et l’égaliseur |
+| Placer les blocs dans l’arrangement | Placer l’instrumentale dans l’arrangement |
 
 Les deux parcours ouvrent **le même éditeur multipiste**, puis convergent :
 
@@ -85,16 +85,31 @@ Génération **audio** par IA (instrumentales), séparation de voix, clonage voc
 | Bibliothèque | Les 24 sons réels du studio (12 frappes des kits boom bap et trap, 12 instruments) : filtre par catégorie, recherche, préécoute ; catégorie Samples vide pour l'instant | ✅ Fonctionnel (#72) |
 | Publications | Bouton « Publier le son » dans le studio (mix rendu comme à l'export), page Publications lue depuis la base avec lecteur, « Mes publications » avec retrait | ✅ Fonctionnel (#80) |
 | Moteur audio | Branché dans `/studio` : séquenceur 16 pas au BPM choisi, 2e source synchronisée, prise micro, export WAV (Web Audio natif) | 🧪 Prototype M0 intégré |
-| Studio | Transport, pistes d’instruments et de voix, défilement et zoom de la timeline, sélection de position, état de sauvegarde et accès à l’export | ✅ Fonctionnel (M2, #68) |
-| Timeline | Se placer (clic, clavier), boucle, clips de batterie (déplacer, dupliquer, raccourcir, supprimer), instrumentale et prises déplaçables, Annuler / Rétablir, positions sauvegardées | ✅ Fonctionnel (M5) |
-| Batterie | Drum Rack 16 pas, 6 instruments synthétisés (kick, snare, clap, hi-hat, percussion, 808 accordée sur la tonalité), 2 kits (boom bap, trap), préécoute, vélocité, bibliothèque de patterns, un pattern par clip de batterie | ✅ Fonctionnel (M3) |
-| Composition | Piano Roll (ajouter, déplacer, redimensionner, supprimer des notes à la souris ou au clavier, accords), 12 instruments synthétisés rangés en 6 familles (claviers, guitares, basses, cordes et vents, synthés, cloches) avec brillance et relâchement (#65), écoute en boucle d'un pattern, pistes Mélodie et Basse dans la timeline, le mixeur et l'export, notes MIDI sauvegardées | ✅ Fonctionnel (M4) |
+| Studio | Transport, pistes d’instruments et de voix, défilement et zoom de l’arrangement, sélection de position, état de sauvegarde et accès à l’export | ✅ Fonctionnel (M2, #68) |
+| Arrangement | Se placer au clic ou au clavier, lire en boucle, déplacer, dupliquer, raccourcir ou supprimer des blocs de batterie, déplacer l’instrumentale et les prises, annuler et rétablir | ✅ Fonctionnel (M5) |
+| Batterie | Grille de batterie à 16 pas, 6 sons synthétisés, 2 kits (boom bap, trap), préécoute, vélocité et une partie par bloc de batterie | ✅ Fonctionnel (M3) |
+| Composition | Éditeur de notes, 12 instruments synthétisés avec réglages de brillance et de relâchement (#65), écoute et enregistrement en boucle (#84), pistes Mélodie et Basse dans l’arrangement, notes MIDI sauvegardées | ✅ Fonctionnel (M4) |
 | Import | Instrumentale MP3 / WAV envoyée dans vos fichiers audio, forme d'onde, égaliseur 3 bandes, retrouvée à la réouverture du projet | ✅ Fonctionnel (M6) |
-| Mix | Mixeur : volume, mute, solo, panoramique, égaliseur 3 bandes, réverbération et delay par piste, volume Master, vumètres avec alerte « Saturation » ; appliqués à l'écoute et à l'export WAV, conservés à la sauvegarde | ✅ Fonctionnel (M7) |
+| Mixage | Table de mixage avec volume, piste muette, solo, panoramique, égaliseur 3 bandes, réverbération et écho par piste, volume de la sortie générale et alerte de saturation. Les réglages s’appliquent à l’écoute et à l’export WAV. | ✅ Fonctionnel (M7) |
 | Voix | Prise micro (bouton ●) et onglet « Correction vocale » : 6 styles (Naturel, Rap, Trap, Drill, Raï, Robot) + dose d'effet, mode personnalisé (gamme, notes, humanisation, transposition, égaliseur), courbe de hauteur, calcul dans un Web Worker, version corrigée utilisable sur la piste Voix | 🚧 Partiel (M9) |
 | Voix (studio) | Jusqu'à 8 prises sur la piste Voix (prise active, renommer, supprimer, décaler par 10 ms), choix du micro, indicateur de niveau et alerte de saturation, prises envoyées dans vos fichiers audio et retrouvées à la réouverture | ✅ Fonctionnel (M8) |
 | ✍️ Paroles IA | Génération de couplets selon le thème et la cadence (BPM, mesures, flow), édition, prompteur synchronisé | ⏳ À faire (M12) |
 | Livraison | Sauvegarde complète, export WAV, tests de bout en bout | ⏳ À faire (M10, M11) |
+
+### Glossaire du studio
+
+| Nom retenu | Terme technique | À quoi ça sert |
+|---|---|---|
+| Éditeur de notes | Piano Roll | Créer, déplacer et enregistrer les notes d’une partie d’instrument. |
+| Partie | Pattern | Un rythme ou une suite de notes que tu peux modifier et réutiliser. |
+| Bloc | Clip | Un passage placé sur une piste. Il joue une partie, une instrumentale ou une prise. |
+| Arrangement | Timeline | La vue de toutes les pistes par mesure, pour placer les blocs dans le morceau. |
+| Table de mixage | Mixer, mixeur | Régler le volume, le panoramique et les effets de chaque piste. |
+| Groupe | Bus | Réunir le signal de plusieurs pistes avant de le traiter ou de l’envoyer à la sortie. |
+| Sortie générale | Master | Régler le niveau du morceau entier avant l’écoute et l’export. |
+| Instrumentales | Backing tracks | Importer et retrouver les accompagnements audio. La liste « Fichiers audio » regroupe aussi les prises enregistrées. |
+
+Le titre « Piano Roll » reste accessible en infobulle sur l’onglet **Éditeur de notes**. Les nouvelles parties de batterie s’intitulent **Partie 01**, **Partie 02**, etc. Les parties déjà sauvegardées gardent leur nom.
 
 ---
 
@@ -111,7 +126,7 @@ gantt
     M2 Studio et transport       :m2, after m1, 7d
     section Création musicale
     M3 Drum Rack                 :m3, after m2, 7d
-    M4 Piano Roll                :m4, after m3, 7d
+    M4 Éditeur de notes          :m4, after m3, 7d
     M5 Timeline                  :m5, after m4, 7d
     section Import et mix
     M6 Import instrumentale      :m6, after m5, 5d
@@ -176,7 +191,7 @@ flowchart TB
 │   ├── src/app/
 │   │   ├── components/          # Une page = un dossier (ts, html, css)
 │   │   │   ├── home-page/       # Accueil + scène 3D (instrument-scene.ts)
-│   │   │   ├── studio-page/     # Studio : transport, timeline, onglets d'édition
+│   │   │   ├── studio-page/     # Studio : transport, arrangement, onglets d’édition
 │   │   │   ├── drum-rack-panel/ # Séquenceur 16 pas du studio
 │   │   │   ├── pitch-correction-panel/ # Correction vocale (chargée à la demande)
 │   │   │   ├── export-panel/    # Export WAV du mix
@@ -325,15 +340,15 @@ Schéma : `backend/src/models/MusicalProject.js` ; routes : `backend/src/routes/
 
 `ProjectSummary` : `id`, `title`, `origin`, `bpm`, `key`, `trackCount`, `formatVersion`, `createdAt`, `updatedAt`.
 
-`Project` : `id`, `ownerId`, `formatVersion` (1 à 5, voir « Versions du format » ci-dessous), `title` (1 à 80 caractères), `origin`, `bpm` (60 à 200), `timeSignature` (4/4 seulement en V1), `key` (`root` 0 à 11 depuis do, `scale` `major`\|`minor`\|`harmonicMinor`\|`phrygianDominant`), `tracks[]` (16 max. ; `id` stable, `name`, `type` `drum`\|`instrument`\|`audio`\|`vocal`, `color`, `volumeDb` −36 à +6, `pan` −1 (gauche) à 1 (droite), `mute`, `solo`, `eq` {`lowDb`, `midDb`, `highDb`} −12 à +12 dB, `fx` {`reverb`, `delay`} (M7 : envois vers la réverbération et le delay partagés du mixeur, chacun {`enabled` booléen, `amount` 0 à 1} ; absents = effets désactivés, quantité 0,3), `activeClipId` facultatif (prise jouée, doit désigner un clip de la piste), `clips[]`), `patterns[]` (64 max. ; `id`, `name`, `kit` facultatif (`boomBap`\|`trap`, M3), `drumRows` : `voice` (`kick`\|`snare`\|`clap`\|`hihat`\|`perc`\|`bass808`), `steps` (16 booléens) et `velocities` facultatives (16 valeurs de 0 à 1, M3) ; pattern mélodique (M4) : `instrument` (`piano`\|`synth`\|`bass808`), `params` facultatifs {`tone` 0 à 1, `releaseSeconds` 0,02 à 2}, `bars` (1, 2 ou 4 ; 1 si absent), `notes[]` (512 max. : `pitch` entier MIDI 0 à 127, `startStep` ≥ 0 et `durationSteps` ≥ 1/1024, en pas de double-croche depuis le début du pattern, `velocity` 0 à 1) ; une note doit finir au plus tard à `bars × 16` pas et seul un pattern avec `instrument` porte des notes), `master.volume` (gain linéaire 0 à 1, 0,8 par défaut ; appliqué avant le limiteur de sécurité), `revision`, `createdAt`, `updatedAt`. Sur la piste Batterie, chaque clip joue le pattern en boucle de `startBeat` à `startBeat + durationBeats` (M5) ; une piste Batterie sans clip est silencieuse. Les pistes `melody` et `bass` (type `instrument`, M4) fonctionnent de même avec un pattern mélodique, qui boucle sur sa longueur à l'intérieur du clip ; les patterns de batterie et mélodiques partagent la limite de 64. Un clip a un `id` stable, un `label` facultatif (nom affiché, 120 caractères max.), `startBeat` et `durationBeats` (en temps, pour suivre les changements de BPM), `offsetSeconds` et **soit** `patternId`, **soit** `audioFileId` (référence d'une piste `Track`, jamais d'octets audio), plus `pitchCorrection` facultatif (`enabled`, `strength` 0 à 1, `retuneMs` 0 à 500, champ de M0 que le studio n'écrit pas) et, depuis le format 2, `correction` facultatif sur une prise (clip avec `audioFileId` seulement) : version corrigée de la prise {`audioFileId` (fichier `Track` dérivé, l'original reste `audioFileId` du clip), `styleLabel` (60 caractères max.), `enabled` (version corrigée jouée sur la piste Voix, à l'écoute et à l'export)}. `vocal` (format 2, facultatif) : correction vocale du projet (M9) {`styleId` `natural`\|`rap`\|`trap`\|`drill`\|`rai`\|`robot`, `dose` 0 à 1, `userStyleName` facultatif (doit être le nom d'un des `userStyles`), `custom` facultatif (réglages personnalisés), `userStyles[]` (12 max., noms uniques de 1 à 30 caractères : `name`, `basedOn` (un `styleId`), `settings`)}. Réglages (`custom`, `settings`) : `root` 0 à 11, `scale`, `allowedPitchClasses` (entiers 0 à 11 sans doublon), `strength` 0 à 1, `retuneMs` 0 à 300, `toleranceCents` 0 à 50, `transposeSemitones` entier −12 à 12, `eq` {`lowCutHz` 0 à 300, `bodyDb`, `presenceDb`, `airDb` −12 à 12}, `fx` {`reverbMix` 0 à 1, `reverbSeconds` 0,3 à 5, `delayMix` 0 à 1, `delayMs` 50 à 1000, `feedback` 0 à 0,8}.
+`Project` : `id`, `ownerId`, `formatVersion` (1 à 5, voir « Versions du format » ci-dessous), `title` (1 à 80 caractères), `origin`, `bpm` (60 à 200), `timeSignature` (4/4 seulement en V1), `key` (`root` 0 à 11 depuis do, `scale` `major`\|`minor`\|`harmonicMinor`\|`phrygianDominant`), `tracks[]` (16 max. ; `id` stable, `name`, `type` `drum`\|`instrument`\|`audio`\|`vocal`, `color`, `volumeDb` −36 à +6, `pan` −1 (gauche) à 1 (droite), `mute`, `solo`, `eq` {`lowDb`, `midDb`, `highDb`} −12 à +12 dB, `fx` {`reverb`, `delay`} (M7 : envois vers la réverbération et l’écho partagés de la table de mixage, chacun {`enabled` booléen, `amount` 0 à 1} ; absents = effets désactivés, quantité 0,3), `activeClipId` facultatif (prise jouée, doit désigner un bloc de la piste), `clips[]`), `patterns[]` (64 max. ; `id`, `name`, `kit` facultatif (`boomBap`\|`trap`, M3), `drumRows` : `voice` (`kick`\|`snare`\|`clap`\|`hihat`\|`perc`\|`bass808`), `steps` (16 booléens) et `velocities` facultatives (16 valeurs de 0 à 1, M3) ; partie d’instrument (M4) : `instrument` (`piano`\|`synth`\|`bass808`), `params` facultatifs {`tone` 0 à 1, `releaseSeconds` 0,02 à 2}, `bars` (1, 2 ou 4 ; 1 si absent), `notes[]` (512 max. : `pitch` entier MIDI 0 à 127, `startStep` ≥ 0 et `durationSteps` ≥ 1/1024, en pas de double-croche depuis le début de la partie, `velocity` 0 à 1) ; une note doit finir au plus tard à `bars × 16` pas et seule une partie avec `instrument` porte des notes), `master.volume` (gain linéaire 0 à 1, 0,8 par défaut ; appliqué avant le limiteur de sécurité), `revision`, `createdAt`, `updatedAt`. Sur la piste Batterie, chaque bloc joue la partie en boucle de `startBeat` à `startBeat + durationBeats` (M5) ; une piste Batterie sans bloc est silencieuse. Les pistes `melody` et `bass` (type `instrument`, M4) fonctionnent de même avec une partie d’instrument, qui boucle sur sa longueur à l’intérieur du bloc ; les parties de batterie et d’instrument partagent la limite de 64. Un bloc a un `id` stable, un `label` facultatif (nom affiché, 120 caractères max.), `startBeat` et `durationBeats` (en temps, pour suivre les changements de BPM), `offsetSeconds` et **soit** `patternId`, **soit** `audioFileId` (référence d'une piste `Track`, jamais d'octets audio), plus `pitchCorrection` facultatif (`enabled`, `strength` 0 à 1, `retuneMs` 0 à 500, champ de M0 que le studio n'écrit pas) et, depuis le format 2, `correction` facultatif sur une prise (bloc avec `audioFileId` seulement) : version corrigée de la prise {`audioFileId` (fichier `Track` dérivé, l'original reste `audioFileId` du bloc), `styleLabel` (60 caractères max.), `enabled` (version corrigée jouée sur la piste Voix, à l'écoute et à l'export)}. `vocal` (format 2, facultatif) : correction vocale du projet (M9) {`styleId` `natural`\|`rap`\|`trap`\|`drill`\|`rai`\|`robot`, `dose` 0 à 1, `userStyleName` facultatif (doit être le nom d'un des `userStyles`), `custom` facultatif (réglages personnalisés), `userStyles[]` (12 max., noms uniques de 1 à 30 caractères : `name`, `basedOn` (un `styleId`), `settings`)}. Réglages (`custom`, `settings`) : `root` 0 à 11, `scale`, `allowedPitchClasses` (entiers 0 à 11 sans doublon), `strength` 0 à 1, `retuneMs` 0 à 300, `toleranceCents` 0 à 50, `transposeSemitones` entier −12 à 12, `eq` {`lowCutHz` 0 à 300, `bodyDb`, `presenceDb`, `airDb` −12 à 12}, `fx` {`reverbMix` 0 à 1, `reverbSeconds` 0,3 à 5, `delayMix` 0 à 1, `delayMs` 50 à 1000, `feedback` 0 à 0,8}.
 
 Règles : `ownerId` vient du JWT, jamais du corps ; seuls `title`, `bpm`, `key`, `tracks`, `patterns`, `master`, `vocal`, `lyrics` et `armedVocalTrackId` sont copiés à la sauvegarde (liste blanche : `ownerId`, `origin`, `formatVersion`, `revision` envoyés sont ignorés) ; le document complet est validé avant écriture. Un `audioFileId` (prise, instrumentale **ou** `correction.audioFileId`) doit désigner un fichier `Track` de l'utilisateur authentifié, sinon la sauvegarde est refusée (`400 « Fichier audio inconnu ou non autorisé »`) : un projet ne peut pas servir à lire le fichier d'un autre compte. Aucun octet audio n'est accepté dans le JSON : les fichiers passent par `POST /tracks`. Erreurs : `400` validation, révision absente, fichier audio d'un autre compte ou JSON invalide ; `401` sans JWT ; `404` projet absent, identifiant mal formé **ou** projet d'un autre utilisateur ; `409 {message, revision}` si la révision envoyée n'est plus la révision actuelle (sauvegarde depuis un autre onglet : rien n'est écrasé) ; `413` corps JSON au-delà de 1 Mo ; `422` si le projet stocké a un `formatVersion` non pris en charge (il n'est pas réécrit).
 
-**Versions du format.** Le serveur lit les formats 1 à 5. `GET` conserve la version du document. À la sauvegarde, `PUT` écrit le format 5. Les anciens projets retrouvent Mélodie, Basse, leurs clips et leurs réglages. Le studio reprend les anciens réglages `vocal` et conserve la migration des styles personnels depuis `localStorage` (`zakat.vocalStyles.v1`). Une version supérieure bloque l'ouverture dans le studio et sa sauvegarde renvoie `422`.
+**Versions du format.** Le serveur lit les formats 1 à 5. `GET` conserve la version du document. À la sauvegarde, `PUT` écrit le format 5. Les anciens projets retrouvent Mélodie, Basse, leurs blocs et leurs réglages. Le studio reprend les anciens réglages `vocal` et conserve la migration des styles personnels depuis `localStorage` (`zakat.vocalStyles.v1`). Une version supérieure bloque l'ouverture dans le studio et sa sauvegarde renvoie `422`.
 
-**Pistes vocales (#64).** À partir du format 3, le projet accepte jusqu’à huit pistes `vocal`, chacune nommée (40 caractères maximum) avec un identifiant stable et des clips audio. `activeClipId` désigne la prise active de cette piste. `tracks[].vocal` utilise le même schéma de correction que `vocal`. Les versions corrigées restent référencées par prise. `armedVocalTrackId` est facultatif et doit désigner une piste vocale du projet. Les identifiants de piste et les identifiants de prise sont uniques dans le projet. Une piste armée invalide, un clip actif appartenant à une autre piste ou une référence audio non autorisée entraîne un `400`.
+**Pistes vocales (#64).** À partir du format 3, le projet accepte jusqu’à huit pistes `vocal`, chacune nommée (40 caractères maximum) avec un identifiant stable et des blocs audio. `activeClipId` désigne la prise active de cette piste. `tracks[].vocal` utilise le même schéma de correction que `vocal`. Les versions corrigées restent référencées par prise. `armedVocalTrackId` est facultatif et doit désigner une piste vocale du projet. Les identifiants de piste et les identifiants de prise sont uniques dans le projet. Une piste armée invalide, un bloc actif appartenant à une autre piste ou une référence audio non autorisée entraîne un `400`.
 
-**Pistes d’instruments (#68).** Le format 4 sauvegarde les pistes `instrument` et leurs clips indépendamment. Les identifiants historiques sont `melody` et `bass`. Les nouvelles pistes utilisent un identifiant stable `inst-…`. Chaque piste a un nom de 40 caractères maximum et ses réglages de mixage. Les clips des nouvelles pistes doivent référencer une partie mélodique du projet via `patternId`. Une piste ou une référence invalide renvoie `400`. La limite totale est de 16 pistes.
+**Pistes d’instruments (#68).** Le format 4 sauvegarde les pistes `instrument` et leurs blocs indépendamment. Les identifiants historiques sont `melody` et `bass`. Les nouvelles pistes utilisent un identifiant stable `inst-…`. Chaque piste a un nom de 40 caractères maximum et ses réglages de mixage. Les blocs des nouvelles pistes doivent référencer une partie d’instrument du projet via `patternId`. Une piste ou une référence invalide renvoie `400`. La limite totale est de 16 pistes.
 
 **Prises de notes (#84).** Le format 5 autorise les fractions de pas pour le début et la durée. Les notes des formats précédents conservent leurs positions lors de l’ouverture et de la sauvegarde. Les mêmes fractions sont utilisées en lecture et à l’export.
 
@@ -414,6 +429,11 @@ Règles : l'auteur vient du JWT, jamais du corps ; seuls `projectId`, `title` et
 ## Journal
 
 Choix techniques, fonctionnalités réalisées, tests exécutés et limites, mission par mission.
+
+### 29 novembre 2026 — Vocabulaire du studio (#79)
+
+- Le studio, la bibliothèque, l’export et les messages de validation utilisent les termes du [glossaire](#glossaire-du-studio), y compris dans les noms accessibles des commandes. « Fichiers audio » désigne la liste des fichiers importés ou enregistrés. « Prises vocales » désigne les enregistrements micro du projet.
+- Les 399 tests frontend, les 86 tests backend et le build Angular passent. Les libellés du studio de démonstration ont été vérifiés dans Chromium à 360, 768 et 1280 px. La page Instrumentales a été ouverte avec un compte de test. La vérification à 360 px a identifié un débordement du champ d’import, corrigé dans sa feuille de style. La vérification visuelle après cette dernière correction et le zoom réel à 200 % restent à faire.
 
 ### 28 novembre 2026 — Enregistrement de notes dans le Piano Roll (M4, #84)
 

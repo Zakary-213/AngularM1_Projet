@@ -22,7 +22,7 @@ export interface SoundCategoryInfo {
 
 export const SOUND_CATEGORY_INFO: Readonly<Record<SoundCategory, SoundCategoryInfo>> = {
   drums: { label: 'Drums & percussions', tagline: 'Le rythme avant tout', icon: '▦', color: 'lime', whereInStudio: 'Studio › onglet Batterie' },
-  instruments: { label: 'Instruments', tagline: 'Donnez vie à vos mélodies', icon: '♬', color: 'purple', whereInStudio: 'Studio › onglet Piano Roll' },
+  instruments: { label: 'Instruments', tagline: 'Donnez vie à vos mélodies', icon: '♬', color: 'purple', whereInStudio: 'Studio › onglet Éditeur de notes' },
   samples: { label: 'Samples & textures', tagline: 'La couleur de votre son', icon: '≋', color: 'peach', whereInStudio: 'Studio › Importer une instrumentale' },
 };
 

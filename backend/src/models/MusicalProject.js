@@ -162,7 +162,7 @@ const clipSchema = new mongoose.Schema(
 // Un clip joue soit un pattern, soit un fichier audio, jamais les deux.
 clipSchema.pre("validate", function () {
   if (Boolean(this.patternId) === Boolean(this.audioFileId)) {
-    this.invalidate("patternId", "Un clip référence soit un pattern, soit un fichier audio");
+    this.invalidate("patternId", "Un bloc doit référencer une partie ou un fichier audio");
   }
   if (this.correction && !this.audioFileId) {
     this.invalidate("correction", "Seule une prise audio peut avoir une version corrigée");
@@ -191,7 +191,7 @@ const trackSchema = new mongoose.Schema(
 
 trackSchema.pre("validate", function () {
   if (this.activeClipId && !this.clips.some((clip) => clip.id === this.activeClipId)) {
-    this.invalidate("activeClipId", "La prise active doit être un clip de la piste");
+    this.invalidate("activeClipId", "La prise active doit être un bloc de cette piste");
   }
 });
 
@@ -259,12 +259,12 @@ const patternSchema = new mongoose.Schema(
 // Les notes tiennent dans le pattern et ne sont portées que par un pattern mélodique.
 patternSchema.pre("validate", function () {
   if (this.notes.length > 0 && !this.instrument) {
-    this.invalidate("notes", "Seul un pattern mélodique (avec instrument) contient des notes");
+    this.invalidate("notes", "Seule une partie d’instrument peut contenir des notes");
     return;
   }
   const length = (this.bars ?? 1) * L.stepsPerPattern;
   if (this.notes.some((note) => note.startStep + note.durationSteps > length)) {
-    this.invalidate("notes", `Une note dépasse la fin du pattern (${length} pas)`);
+    this.invalidate("notes", `Une note dépasse la fin de la partie (${length} pas)`);
   }
 });
 
@@ -377,7 +377,7 @@ const schema = new mongoose.Schema(
 
 schema.pre("validate", function () {
   if (!Array.isArray(this.tracks) || this.tracks.some(track => !track || !Array.isArray(track.clips) || track.clips.some(clip => !clip))) {
-    this.invalidate("tracks", "Liste de pistes ou de clips invalide");
+    this.invalidate("tracks", "Liste de pistes ou de blocs invalide");
     return;
   }
   const vocalTracks = this.tracks.filter(track => track.type === "vocal");
@@ -400,7 +400,7 @@ schema.pre("validate", function () {
   const melodicIds = new Set((this.patterns ?? []).filter(pattern => pattern?.instrument).map(pattern => pattern.id));
   if (instruments.some(track => !/^inst-[A-Za-z0-9_-]{1,59}$/.test(track.id) || track.type !== "instrument" ||
       track.clips.some(clip => !melodicIds.has(clip.patternId)))) {
-    this.invalidate("tracks", "Une piste d'instrument personnalisée contient uniquement des clips de parties mélodiques");
+    this.invalidate("tracks", "Une piste d’instrument personnalisée contient uniquement des blocs qui jouent des parties d’instrument");
   }
 });
 

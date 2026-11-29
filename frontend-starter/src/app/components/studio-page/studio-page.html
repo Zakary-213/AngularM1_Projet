@@ -32,7 +32,7 @@
         }
       </p>
       <label class="autosave"><input type="checkbox" [checked]="studioProject.autoSave()" (change)="onAutoSaveChange($event)" /> Sauvegarde automatique</label>
-      <p class="muted save-note">Sauvegardés : tempo, tonalité, batterie, Piano Roll (notes et instruments), clips, mixeur et Master, paroles, réglages et styles de correction vocale ; l'instrumentale, les prises et la version corrigée de la prise active sont envoyées dans vos fichiers audio (les originaux ne sont jamais modifiés).</p>
+      <p class="muted save-note">Sauvegardés : tempo, tonalité, batterie, notes et instruments, blocs, réglages de la table de mixage et volume de la sortie générale, paroles, réglages et styles de correction vocale ; l'instrumentale, les prises et la version corrigée de la prise active sont envoyées dans vos fichiers audio (les originaux ne sont jamais modifiés).</p>
     } @else {
       <p class="eyebrow">STUDIO / SESSION DE DÉMONSTRATION</p>
       <h1>Session libre<span>.</span></h1>
@@ -111,7 +111,8 @@
     }
     <a routerLink="/library">Toute la bibliothèque ↗</a>
   </aside>
-  <section class="arrangement panel" aria-label="Timeline multipiste">
+  <section class="arrangement panel" aria-labelledby="arrangement-title">
+    <h2 id="arrangement-title" class="arrangement-title">Arrangement</h2>
     <div class="timeline-toolbar">
       <fieldset class="loop-controls" aria-describedby="loop-error">
         <legend class="visually-hidden">Lecture en boucle</legend>
@@ -123,13 +124,13 @@
         <small id="loop-error" class="error" role="alert">{{ loopError() }}</small>
       </fieldset>
       <span>{{ visibleBars() }} mesures visibles</span>
-      <button type="button" (click)="zoom('out')" [disabled]="!canZoomOut()" aria-label="Dézoomer la timeline">−</button>
-      <button type="button" (click)="zoom('in')" [disabled]="!canZoomIn()" aria-label="Zoomer la timeline">+</button>
+      <button type="button" (click)="zoom('out')" [disabled]="!canZoomOut()" aria-label="Dézoomer l’arrangement">−</button>
+      <button type="button" (click)="zoom('in')" [disabled]="!canZoomIn()" aria-label="Zoomer l’arrangement">+</button>
     </div>
-    <div class="clip-toolbar" role="toolbar" aria-label="Édition des clips">
+    <div class="clip-toolbar" role="toolbar" aria-label="Édition des blocs">
       <button type="button" (click)="session.undo()" [disabled]="!session.canUndo()" aria-keyshortcuts="Control+Z Meta+Z">↶ Annuler</button>
       <button type="button" (click)="session.redo()" [disabled]="!session.canRedo()" aria-keyshortcuts="Control+Shift+Z Control+Y Meta+Shift+Z">↷ Rétablir</button>
-      <button type="button" (click)="addDrumClip()">＋ Clip de batterie</button>
+      <button type="button" (click)="addDrumClip()">＋ Bloc de batterie</button>
       <button type="button" (click)="openInstrumentPicker('new')" [disabled]="!session.canAddTrack() || session.micState() !== 'idle'">＋ Piste d’instrument</button>
       @if (!session.canAddTrack()) { <span class="muted">{{ maxStudioTracks }} pistes maximum.</span> }
       @if (selection(); as clip) {
@@ -137,7 +138,7 @@
         <button type="button" (click)="moveClip(clip, -1)" [attr.aria-label]="isPatternClip(clip) ? 'Plus tôt d’une mesure' : 'Plus tôt d’un temps'">◀</button>
         <button type="button" (click)="moveClip(clip, 1)" [attr.aria-label]="isPatternClip(clip) ? 'Plus tard d’une mesure' : 'Plus tard d’un temps'">▶</button>
         @if (isPatternClip(clip)) {
-          <label class="clip-pattern">Pattern
+          <label class="clip-pattern">Partie
             <select (change)="onClipPatternChange($event)">
               @for (entry of selectablePatterns(); track entry.id) {
                 <option [value]="entry.id" [selected]="entry.id === selectedPatternId()">{{ entry.name }}</option>
@@ -146,12 +147,12 @@
           </label>
           <button type="button" (click)="resizeSelected(-1)">− 1 mesure</button>
           <button type="button" (click)="resizeSelected(1)">+ 1 mesure</button>
-          <button type="button" (click)="duplicateSelected()" aria-keyshortcuts="Control+D Meta+D" aria-label="Dupliquer le clip">Dupliquer</button>
-          <button type="button" class="danger" (click)="deleteSelected()" aria-keyshortcuts="Delete" aria-label="Supprimer le clip">Supprimer</button>
+          <button type="button" (click)="duplicateSelected()" aria-keyshortcuts="Control+D Meta+D" aria-label="Dupliquer le bloc">Dupliquer</button>
+          <button type="button" class="danger" (click)="deleteSelected()" aria-keyshortcuts="Delete" aria-label="Supprimer le bloc">Supprimer</button>
         }
         <button type="button" (click)="selectedClip.set(null)">Désélectionner</button>
       } @else {
-        <span class="clip-selection muted">Cliquez sur un clip pour le modifier.</span>
+        <span class="clip-selection muted">Cliquez sur un bloc pour le modifier.</span>
       }
     </div>
     @if (session.selectedInstrumentTrack(); as track) {
@@ -167,7 +168,7 @@
             </form>
           }
           @case ('remove') {
-            <span role="status">Retirer cette piste et ses clips de la timeline ? Les parties restent disponibles dans le Piano Roll.</span>
+            <span role="status">Retirer cette piste et ses blocs de l’arrangement ? Les parties restent disponibles dans l’éditeur de notes.</span>
             <button type="button" class="danger" (click)="removeSelectedInstrumentTrack()" [disabled]="session.micState() !== 'idle'">Confirmer la suppression</button>
             <button type="button" (click)="instrumentTrackAction.set(null)">Annuler</button>
           }
@@ -179,7 +180,7 @@
         }
       </div>
     }
-    <p id="clip-help" class="visually-hidden">Glissez le clip pour le déplacer. Au clavier : flèches pour déplacer (Maj : d’une mesure pour l’audio), Suppr pour supprimer un clip de batterie ou d’instrument, Ctrl + D pour le dupliquer, Échap pour désélectionner. Ctrl + Z annule, Ctrl + Maj + Z rétablit.</p>
+    <p id="clip-help" class="visually-hidden">Glissez le bloc pour le déplacer. Au clavier : flèches pour déplacer (Maj : d’une mesure pour l’audio), Suppr pour supprimer un bloc de batterie ou d’instrument, Ctrl + D pour le dupliquer, Échap pour désélectionner. Ctrl + Z annule, Ctrl + Maj + Z rétablit.</p>
     <div class="timeline-navigation">
       <button type="button" (click)="setTimelineStart(firstVisibleBar() - visibleBars())" [disabled]="firstVisibleBar() === 0" aria-label="Mesures précédentes">←</button>
       <label for="timeline-start">{{ timelineRange() }}</label>
@@ -235,7 +236,7 @@
                   <button type="button" (click)="openInstrumentPicker(track.id, $event)">＋ Ajouter un instrument</button>
                 </div>
               } @else if (track.id === 'drums' && session.drumClips().length === 0) {
-                <p class="lane-hint">Aucun clip de batterie : placez la tête de lecture puis « ＋ Clip de batterie ».</p>
+                <p class="lane-hint">Aucun bloc de batterie : placez la tête de lecture puis « ＋ Bloc de batterie ».</p>
               } @else if (track.id === 'instrumental' && !session.instrumental()) {
                 <div class="lane-action">
                   <label for="studio-instrumental">Importer une instrumentale (MP3 / WAV, 25 Mo max.)</label>
@@ -275,7 +276,7 @@
           }
         </p>
         @if (session.instrumental()) {
-          <small>Cliquez sur la forme d’onde pour placer la tête, puis utilisez ← et →. Cliquez sur le nom du clip pour le sélectionner.</small>
+          <small>Cliquez sur la forme d’onde pour placer la tête, puis utilisez ← et →. Cliquez sur le nom du bloc pour le sélectionner.</small>
         }
         @if (studioProject.upload(); as upload) {
           @if (upload.state === 'uploading') {
@@ -306,7 +307,8 @@
 <section #editorPanel class="panel editor-panel" [class.recording-notes]="session.noteRecordingActive()">
   <div class="tabs" aria-label="Panneaux du studio">
     @for (tab of editorTabs; track tab) {
-      <button type="button" [class.selected]="activeTab() === tab" [attr.aria-pressed]="activeTab() === tab" (click)="activeTab.set(tab)">{{ tab }}</button>
+      <button type="button" [class.selected]="activeTab() === tab" [attr.aria-pressed]="activeTab() === tab"
+        [attr.title]="tab === 'Piano Roll' ? 'Piano Roll' : null" (click)="activeTab.set(tab)">{{ editorTabLabels[tab] ?? tab }}</button>
     }
   </div>
   @switch (activeTab()) {
@@ -319,11 +321,11 @@
       }
     }
     @case ('Piano Roll') {
-      <!-- Instruments et Piano Roll chargés à la première ouverture de l'onglet. -->
+      <!-- Instruments et éditeur chargés à la première ouverture de l’onglet. -->
       @defer (on immediate) {
         <app-piano-roll-panel />
       } @loading {
-        <p class="editor-body muted">Chargement du Piano Roll…</p>
+        <p class="editor-body muted">Chargement de l’éditeur de notes…</p>
       }
     }
     @case ('Mixeur') { <app-mixer-panel /> }

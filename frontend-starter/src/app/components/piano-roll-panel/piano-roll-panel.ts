@@ -268,14 +268,14 @@ export class PianoRollPanelComponent implements OnDestroy {
   create(instrument?: InstrumentId): void {
     this.resetPanels();
     if (!this.session.createMelodicPattern(instrument)) {
-      this.message.set(`${MAX_PATTERNS} patterns maximum (batterie et instruments).`);
+      this.message.set(`${MAX_PATTERNS} parties maximum pour la batterie et les instruments.`);
     }
   }
 
   duplicate(): void {
     this.resetPanels();
     if (!this.session.duplicateMelodicPattern(this.pattern().id)) {
-      this.message.set(`${MAX_PATTERNS} patterns maximum (batterie et instruments).`);
+      this.message.set(`${MAX_PATTERNS} parties maximum pour la batterie et les instruments.`);
     }
   }
 
@@ -317,7 +317,7 @@ export class PianoRollPanelComponent implements OnDestroy {
     }
     const result = this.session.addInstrument(instrument, target);
     if (!result) {
-      this.message.set(`${MAX_PATTERNS} patterns maximum (batterie et instruments) : supprimez-en un pour ajouter un instrument.`);
+      this.message.set(`La limite de ${MAX_PATTERNS} parties est atteinte. Supprimez une partie pour ajouter un instrument.`);
       return;
     }
     this.session.instrumentPickerTarget.set(null);
@@ -326,7 +326,7 @@ export class PianoRollPanelComponent implements OnDestroy {
     this.notice.set(
       result.clipId
         ? `Instrument ajouté : ${INSTRUMENT_LABELS[instrument]}, sur la piste ${trackName} à la mesure ${bar}. Cliquez dans la grille ci-dessous pour poser des notes.`
-        : `Partie créée pour : ${INSTRUMENT_LABELS[instrument]}, mais la piste ${trackName} est pleine : supprimez un clip puis « Placer sur la piste ».`,
+      : `La partie de ${INSTRUMENT_LABELS[instrument]} est prête. La piste ${trackName} est pleine. Supprimez un bloc, puis cliquez sur « Placer sur la piste ».`,
     );
   }
 
@@ -339,7 +339,7 @@ export class PianoRollPanelComponent implements OnDestroy {
   placeOnTimeline(): void {
     this.resetPanels();
     const id = this.session.addInstrumentClipAtPlayhead(this.track(), this.pattern().id);
-    this.message.set(id ? null : 'Impossible d’ajouter un clip : limite de clips atteinte.');
+    this.message.set(id ? null : 'La limite de blocs est atteinte. Supprimez un bloc pour en ajouter un.');
   }
 
   // ——— Notes ———
@@ -526,7 +526,7 @@ export class PianoRollPanelComponent implements OnDestroy {
     const before = this.pattern();
     this.session.moveNotes(ids, deltaSteps, deltaPitch);
     if (this.pattern() === before) {
-      this.message.set('Déplacement impossible : la sélection recouvrirait une autre note, ou est déjà au bord du pattern.');
+      this.message.set('Déplacement impossible. La sélection recouvrirait une autre note ou se trouve déjà au bord de la partie.');
       return;
     }
     this.message.set(null);
@@ -599,13 +599,13 @@ export class PianoRollPanelComponent implements OnDestroy {
       return;
     }
     if (result.ids.length === 0) {
-      this.message.set(`Impossible de ${verb} : plus de place à cet endroit du pattern (allongez-le ou sélectionnez plus tôt).`);
+      this.message.set(`Impossible de ${verb} à cet endroit de la partie. Allongez la partie ou choisissez un point de départ plus tôt.`);
       return;
     }
     this.selectedIds.set(new Set(result.ids));
     this.focusNote(result.ids[0]);
     const skipped = result.skipped;
-    this.message.set(skipped > 0 ? `${skipped} note${skipped > 1 ? 's' : ''} ignorée${skipped > 1 ? 's' : ''} : hors du pattern ou sur une note existante.` : null);
+    this.message.set(skipped > 0 ? `${skipped} note${skipped > 1 ? 's' : ''} ignorée${skipped > 1 ? 's' : ''} en dehors de la partie ou sur une note existante.` : null);
   }
 
   /** Le focus suit les notes collées : les raccourcis suivants s'appliquent à elles. */

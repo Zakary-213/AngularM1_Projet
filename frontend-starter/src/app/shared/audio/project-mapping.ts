@@ -1,4 +1,4 @@
-import { DEFAULT_KIT, DEFAULT_PATTERN_ID, DRUM_KITS, DRUM_VOICES, DrumKit, DrumVoice, PatternEntry, createDemoPattern, createEmptyPattern } from './drum-pattern';
+import { DEFAULT_KIT, DEFAULT_PATTERN_ID, DEFAULT_PATTERN_NAME, DRUM_KITS, DRUM_VOICES, DrumKit, DrumVoice, PatternEntry, createDemoPattern, createEmptyPattern } from './drum-pattern';
 import type { ProjectLyrics } from '../models/lyrics.model';
 
 export { createEmptyPattern } from './drum-pattern';
@@ -244,7 +244,7 @@ function readPatterns(project: MusicalProject): PatternEntry[] {
   const drumPatterns = (project.patterns ?? []).filter(stored => !isMelodic(stored));
   if (!drumPatterns.length) {
     // Nouveau projet : rythme de départ pour « Créer une prod », grille vide pour « Importer une prod ».
-    return [{ id: DEFAULT_PATTERN_ID, name: 'Pattern 01', steps: project.origin === 'import' ? createEmptyPattern() : createDemoPattern(), kit: DEFAULT_KIT }];
+    return [{ id: DEFAULT_PATTERN_ID, name: DEFAULT_PATTERN_NAME, steps: project.origin === 'import' ? createEmptyPattern() : createDemoPattern(), kit: DEFAULT_KIT }];
   }
   return drumPatterns.map(stored => {
     const steps = createEmptyPattern() as Record<DrumVoice, readonly number[]>;

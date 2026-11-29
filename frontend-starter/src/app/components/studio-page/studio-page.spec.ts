@@ -46,7 +46,7 @@ describe('Raccourci Exporter du studio', () => {
   });
 });
 
-describe('Défilement de la timeline', () => {
+describe('Défilement de l’arrangement', () => {
   it('garde le zoom, affiche les mesures suivantes et déplace la tête vers une mesure au-delà de 32', async () => {
     TestBed.configureTestingModule({
       imports: [StudioPageComponent],
@@ -55,7 +55,7 @@ describe('Défilement de la timeline', () => {
     const fixture = TestBed.createComponent(StudioPageComponent);
     const root = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
-    root.querySelector<HTMLButtonElement>('[aria-label="Dézoomer la timeline"]')!.click();
+    root.querySelector<HTMLButtonElement>('[aria-label="Dézoomer l’arrangement"]')!.click();
     await fixture.whenStable();
     root.querySelector<HTMLButtonElement>('[aria-label="Mesures suivantes"]')!.click();
     await fixture.whenStable();
@@ -123,7 +123,7 @@ describe('Navigation dans la forme d’onde', () => {
   });
 
   it('utilise la portion visible après défilement et active les flèches sans déplacer le clip', async () => {
-    root.querySelector<HTMLButtonElement>('[aria-label="Dézoomer la timeline"]')!.click();
+    root.querySelector<HTMLButtonElement>('[aria-label="Dézoomer l’arrangement"]')!.click();
     await fixture.whenStable();
     root.querySelector<HTMLButtonElement>('[aria-label="Mesures suivantes"]')!.click();
     await fixture.whenStable();

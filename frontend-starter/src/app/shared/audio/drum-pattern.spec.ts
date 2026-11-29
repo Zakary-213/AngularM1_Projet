@@ -34,9 +34,9 @@ describe('patterns avec vélocité (M3)', () => {
 
   it('nomme les niveaux et numérote les nouveaux patterns', () => {
     expect([1, 0.7, 0.4, 0.55].map(velocityLabel)).toEqual(['fort', 'moyen', 'doux', 'moyen']);
-    expect(nextPatternName([])).toBe('Pattern 01');
+    expect(nextPatternName([])).toBe('Partie 01');
     const entry = (id: string, name: string) => ({ id, name, steps: createEmptyPattern(), kit: 'boomBap' as const });
-    expect(nextPatternName([entry('a', 'Pattern 01'), entry('b', 'Refrain'), entry('c', 'Pattern 07')])).toBe('Pattern 08');
+    expect(nextPatternName([entry('a', 'Partie 01'), entry('b', 'Refrain'), entry('c', 'Pattern 07')])).toBe('Partie 08');
   });
 
   it('M3 : six instruments, dont clap, percussion et 808', () => {

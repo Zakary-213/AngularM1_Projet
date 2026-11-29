@@ -12,7 +12,7 @@ input, textarea { width: 100%; box-sizing: border-box; }
 textarea {
   padding: 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: white;
   font: inherit;

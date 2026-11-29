@@ -79,7 +79,7 @@
 .patterns { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin-bottom: 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field label, .inline-form label { font-size: 12px; font-weight: 650; }
-select, input[type='text'] { min-height: 40px; max-width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--field); color: inherit; }
+select, input[type='text'] { min-height: 40px; max-width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--field); color: inherit; }
 .patterns button, .inline-form button { min-height: 40px; padding: 6px 12px; font-size: 12px; }
 .inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; }
 button.danger { background: var(--danger); border-color: var(--danger); color: var(--text); }

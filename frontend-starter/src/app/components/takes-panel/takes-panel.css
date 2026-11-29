@@ -10,7 +10,7 @@ h3 small { color: var(--muted); font-weight: 400; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
 .field label { font-weight: 650; }
 .field small { color: var(--muted); max-width: 46ch; }
-select, input[type='text'] { min-height: 40px; max-width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--field); color: inherit; }
+select, input[type='text'] { min-height: 40px; max-width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--field); color: inherit; }
 .take-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .take { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
 /* La prise active est signalée par la bordure et par le bouton radio coché (pas seulement la couleur). */

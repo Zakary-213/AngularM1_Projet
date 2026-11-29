@@ -71,7 +71,7 @@ h3 {
   width: 9rem;
   max-width: 100%;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong);
   background: var(--field);
   color: inherit;

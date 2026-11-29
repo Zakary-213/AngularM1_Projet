@@ -9,7 +9,7 @@
   width: 4.5rem;
   min-height: 32px;
   padding: 4px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong);
   background: var(--field);
   color: inherit;
@@ -83,7 +83,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); out
 
 .timeline-toolbar { flex-wrap: wrap; }
 .loop-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 auto 0 0; padding: 0; border: 0; min-width: 0; }
-.loop-controls input[type='number'] { width: 4rem; min-height: 32px; padding: 4px 6px; border-radius: 5px; border: 1px solid var(--line-strong); background: var(--field); color: inherit; }
+.loop-controls input[type='number'] { width: 4rem; min-height: 32px; padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--field); color: inherit; }
 .loop-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
 .loop-toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
 .loop-controls .error:empty { display: none; }
@@ -109,7 +109,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); out
 .clip-toolbar button.danger { background: var(--danger); border-color: var(--danger); color: var(--text); }
 .clip-selection { margin-left: 8px; }
 .clip-pattern { display: inline-flex; align-items: center; gap: 6px; }
-.clip-pattern select { min-height: 36px; padding: 4px 6px; border-radius: 5px; border: 1px solid var(--line-strong); background: var(--field); color: inherit; font-size: 11px; }
+.clip-pattern select { min-height: 36px; padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--field); color: inherit; font-size: 11px; }
 
 /* Charte Braise (#63) : barre de projet compacte, transport de logiciel de production. */
 .studio-heading {
@@ -125,10 +125,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); out
 .studio-heading .eyebrow { margin-bottom: 6px; }
 .studio-heading .save-status { margin: 0; font-size: 13px; color: var(--text-soft); }
 .studio-heading .save-note { margin: 4px 0 0; font-size: 12px; }
-/* Transport toujours accessible sur grand écran ; pas sur petit écran ni à fort zoom, où il masquerait la timeline. */
-@media (min-width: 761px) and (min-height: 760px) {
-  .transport { position: sticky; top: 88px; z-index: 5; }
-}
 .transport-buttons button { width: 44px; padding: 0; border-radius: var(--radius-sm); }
 .play-button:not(:disabled) { box-shadow: var(--glow); }
 .metronome-button.on { box-shadow: var(--glow); }

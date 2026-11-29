@@ -37,7 +37,7 @@
 .field.narrow input { width: 72px; }
 .field label, .inline-form label, .velocity-field { margin: 0; font-size: 12px; font-weight: 650; }
 .slider input { width: 150px; max-width: 100%; }
-select, input[type='text'], input[type='number'] { min-height: 40px; max-width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--field); color: inherit; }
+select, input[type='text'], input[type='number'] { min-height: 40px; max-width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--field); color: inherit; }
 .roll-toolbar button, .inline-form button { min-height: 40px; padding: 6px 12px; font-size: 12px; }
 .inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; }
 .note-tools { align-items: center; font-size: 12px; }

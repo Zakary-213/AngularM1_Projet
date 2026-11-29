@@ -239,8 +239,9 @@
 
 .hero-center h1 {
   margin: 0;
-  /* Syne 800 est bien plus large que l’ancienne police condensée : taille réduite pour tenir sur une ligne. */
-  font: 800 calc(92 * var(--u))/.95 var(--display);
+    /* Mesuré pour « Produit, pas formaté. » sur une ligne, marges comprises, de 820 px à 4K. */
+  font: 800 calc(64 * var(--u))/.95 var(--display);
+  max-width: 100%;
   text-transform: uppercase;
   letter-spacing: -0.03em;
   white-space: nowrap;

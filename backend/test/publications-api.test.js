@@ -2,19 +2,21 @@ import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
-import fs from "node:fs/promises";
-import path from "node:path";
+import { Readable } from "node:stream";
 import { createApp } from "../src/app.js";
 import { MusicalProject } from "../src/models/MusicalProject.js";
 import { Publication } from "../src/models/Publication.js";
 import { User } from "../src/models/User.js";
-import { PUBLICATIONS_DIR, wavDurationSeconds } from "../src/routes/publications.js";
+import { parseRange, wavDurationSeconds } from "../src/routes/publications.js";
+import { publicationAudio } from "../src/services/publication-audio.js";
 
 /*
  * Tests HTTP des routes /api/publications (#80). MongoDB est remplacé par un
- * stockage en mémoire ; les fichiers sont réellement écrits dans
- * data/publications puis vérifiés (suppression après refus ou retrait).
+ * stockage en mémoire et GridFS (#96) par une Map d'octets : on vérifie
+ * l'écriture, la lecture partielle et la suppression après refus ou retrait.
  */
+
+const audioFiles = new Map();
 
 const publications = new Map();
 const alice = new mongoose.Types.ObjectId().toString();
@@ -64,26 +66,34 @@ test.before(async () => {
   mock.method(User, "find", ({ _id }) => query(_id.$in.filter((id) => names.has(id)).map((id) => ({ _id: id, name: names.get(id) }))));
   mock.method(User, "findById", (id) => query({ _id: id, name: names.get(String(id)) }));
 
+  mock.method(publicationAudio, "save", async (buffer) => {
+    const id = new mongoose.Types.ObjectId();
+    audioFiles.set(String(id), Buffer.from(buffer));
+    return id;
+  });
+  mock.method(publicationAudio, "find", async (id) => {
+    const bytes = audioFiles.get(String(id));
+    return bytes ? { length: bytes.length } : null;
+  });
+  mock.method(publicationAudio, "openStream", (id, { start, end }) => Readable.from([audioFiles.get(String(id)).subarray(start, end)]));
+  mock.method(publicationAudio, "remove", async (id) => {
+    audioFiles.delete(String(id));
+  });
+
   server = createApp().listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   base = `http://127.0.0.1:${server.address().port}/api/publications`;
 });
 
 test.after(async () => {
-  await removeStoredFiles();
   mock.restoreAll();
   server.close();
 });
 
-/** Supprime les fichiers des publications créées par un test. */
-async function removeStoredFiles() {
-  for (const document of publications.values()) {
-    await fs.rm(path.join(PUBLICATIONS_DIR, document.storedName), { force: true });
-  }
+test.beforeEach(() => {
   publications.clear();
-}
-
-test.beforeEach(removeStoredFiles);
+  audioFiles.clear();
+});
 
 /** WAV PCM stéréo 16 bits à 44,1 kHz de la durée demandée (silence). */
 function wav(seconds) {
@@ -123,7 +133,7 @@ async function get(pathname, user) {
   return { status: response.status, body: text ? JSON.parse(text) : null };
 }
 
-const storedFiles = async () => (await fs.readdir(PUBLICATIONS_DIR)).filter((name) => name.endsWith(".wav"));
+const storedFiles = async () => [...audioFiles.keys()];
 
 test("publier : 401 sans JWT", async () => {
   assert.equal((await publish(null)).status, 401);
@@ -140,6 +150,8 @@ test("publier : auteur tiré du JWT, tempo et tonalité copiés du projet, duré
   assert.deepEqual(body.key, { root: 2, scale: "minor" });
   assert.equal(body.durationSeconds, 0.5);
   assert.equal(body.storedName, undefined);
+  assert.equal(body.audioFileId, undefined);
+  assert.equal(audioFiles.size, 1);
   assert.equal(body.projectId, undefined);
 });
 
@@ -187,10 +199,38 @@ test("écoute publique du mix, avec les requêtes Range", async () => {
   assert.equal(full.status, 200);
   assert.equal(full.headers.get("content-type"), "audio/wav");
   assert.equal((await full.arrayBuffer()).byteLength, wav(0.5).length);
+  assert.equal(full.headers.get("accept-ranges"), "bytes");
   const partial = await fetch(`${base}/${created.id}/audio`, { headers: { Range: "bytes=0-11" } });
   assert.equal(partial.status, 206);
+  assert.equal(partial.headers.get("content-range"), `bytes 0-11/${wav(0.5).length}`);
+  assert.equal(partial.headers.get("content-length"), "12");
   assert.equal(Buffer.from(await partial.arrayBuffer()).toString("ascii", 8, 12), "WAVE");
   assert.equal((await fetch(`${base}/pas-un-id/audio`)).status, 404);
+  const outside = await fetch(`${base}/${created.id}/audio`, { headers: { Range: "bytes=999999999-" } });
+  assert.equal(outside.status, 416);
+});
+
+test("écoute d'une ancienne publication stockée sur disque : 404 explicite, pas 500", async () => {
+  const legacy = new Publication({
+    authorId: alice, projectId: aliceProject, title: "Ancien", bpm: 90, key: { root: 0, scale: "major" },
+    durationSeconds: 1, storedName: "ancien.wav", mimeType: "audio/wav", size: 10,
+  });
+  legacy.createdAt = new Date();
+  publications.set(String(legacy._id), legacy);
+  const response = await fetch(`${base}/${legacy.id}/audio`);
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).message, "Fichier audio indisponible sur ce serveur");
+});
+
+test("Range : formes acceptées et refusées", () => {
+  assert.equal(parseRange(undefined, 100), null);
+  assert.deepEqual(parseRange("bytes=10-19", 100), { start: 10, end: 19 });
+  assert.deepEqual(parseRange("bytes=90-", 100), { start: 90, end: 99 });
+  assert.deepEqual(parseRange("bytes=-10", 100), { start: 90, end: 99 });
+  assert.deepEqual(parseRange("bytes=0-500", 100), { start: 0, end: 99 });
+  assert.equal(parseRange("bytes=100-", 100), "invalid");
+  assert.equal(parseRange("bytes=5-2", 100), "invalid");
+  assert.equal(parseRange("octets=0-1", 100), "invalid");
 });
 
 test("retrait : seul l'auteur retire sa publication, le fichier est supprimé", async () => {
@@ -205,15 +245,7 @@ test("retrait : seul l'auteur retire sa publication, le fichier est supprimé", 
   assert.equal((await storedFiles()).length, before - 1);
 });
 
-test("durée d'un WAV : en-tête lu, fichier invalide refusé", async () => {
-  const file = path.join(PUBLICATIONS_DIR, "test-duree.wav");
-  try {
-    const buffer = wav(1.25);
-    await fs.writeFile(file, buffer);
-    assert.equal(await wavDurationSeconds(file, buffer.length), 1.25);
-    await fs.writeFile(file, Buffer.from("RIFF----WAVEjunk"));
-    assert.equal(await wavDurationSeconds(file, 16), null);
-  } finally {
-    await fs.rm(file, { force: true });
-  }
+test("durée d'un WAV : en-tête lu, fichier invalide refusé", () => {
+  assert.equal(wavDurationSeconds(wav(1.25)), 1.25);
+  assert.equal(wavDurationSeconds(Buffer.from("RIFF----WAVEjunk")), null);
 });

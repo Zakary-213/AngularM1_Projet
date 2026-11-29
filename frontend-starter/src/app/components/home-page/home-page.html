@@ -61,28 +61,50 @@
 <section class="home-section last-session" aria-labelledby="sessions-title">
   <div class="editorial-heading reveal">
     <div><p class="step-number">04 <span>/ Ta session</span></p><h2 id="sessions-title">Reprends là où tu t’es arrêté<span>.</span></h2></div>
-    <a class="heading-link" routerLink="/projects">Tous les projets <span aria-hidden="true">→</span></a>
+    @if (auth.isAuthenticated()) { <a class="heading-link" routerLink="/projects">Tous les projets <span aria-hidden="true">→</span></a> }
   </div>
 
   <div class="session-layout reveal">
-    <article class="panel session-preview" aria-labelledby="preview-title">
+    <article class="panel session-preview" aria-labelledby="preview-title" aria-live="polite">
       <div class="preview-head">
-        <div>
-          <p class="eyebrow">Dernière session · démo</p>
-          <h3 id="preview-title">{{ featured.title }}</h3>
-          <p class="preview-meta">{{ featured.genre }} · {{ featured.bpm }} BPM · {{ featured.key }} · {{ featured.tracks }} pistes</p>
-        </div>
-        <span class="tag"><span class="status-dot" aria-hidden="true"></span>Session de démonstration</span>
+        @if (featured(); as project) {
+          <div>
+            <p class="eyebrow">Dernière session · {{ formatUpdated(project.updatedAt) }}</p>
+            <h3 id="preview-title">{{ project.title }}</h3>
+            <p class="preview-meta">{{ project.bpm }} BPM · {{ keyLabel(project.key) }} · {{ project.trackCount }} {{ project.trackCount > 1 ? 'pistes' : 'piste' }}</p>
+          </div>
+        } @else if (projectsState() === 'loading') {
+          <div><p class="eyebrow">Tes projets</p><h3 id="preview-title">Chargement de tes sessions…</h3></div>
+        } @else if (projectsState() === 'error') {
+          <div>
+            <p class="eyebrow">Tes projets</p>
+            <h3 id="preview-title">Tes sessions n’ont pas pu être chargées</h3>
+            <p class="preview-meta">Vérifie ta connexion puis réessaie.</p>
+          </div>
+        } @else if (auth.isAuthenticated()) {
+          <div>
+            <p class="eyebrow">Nouvelle session</p>
+            <h3 id="preview-title">Ta première session t’attend</h3>
+            <p class="preview-meta">Pose un beat, enregistre ta voix, puis sauvegarde ton projet pour le retrouver ici.</p>
+          </div>
+        } @else {
+          <div>
+            <p class="eyebrow">Nouvelle session</p>
+            <h3 id="preview-title">Ton studio est prêt</h3>
+            <p class="preview-meta">Crée dans le studio sans compte ; connecte-toi pour sauvegarder et retrouver tes projets ici.</p>
+          </div>
+        }
       </div>
 
-      <div class="mini-arrangement" role="img" [attr.aria-label]="'Aperçu de l’arrangement de ' + featured.title + ' : ' + lanes.length + ' pistes sur ' + previewBars + ' mesures'">
-        <div class="mini-ruler" aria-hidden="true">
+      <!-- Illustration de la disposition du studio, pas l'arrangement d'un projet réel. -->
+      <div class="mini-arrangement" aria-hidden="true">
+        <div class="mini-ruler">
           <span>Mesure</span>
           <div>@for (bar of bars; track bar) { <span>{{ bar }}</span> }</div>
         </div>
         @for (lane of lanes; track lane.name) {
           <div class="mini-lane" [style.--clip]="lane.color">
-            <span class="mini-name"><i aria-hidden="true"></i>{{ lane.name }}</span>
+            <span class="mini-name"><i></i>{{ lane.name }}</span>
             <div class="mini-track">
               @for (clip of lane.clips; track clip.start) {
                 <span class="mini-clip" [style.left.%]="clip.start / previewBars * 100" [style.width]="'calc(' + clip.length / previewBars * 100 + '% - 4px)'"></span>
@@ -90,30 +112,41 @@
             </div>
           </div>
         }
-        <span class="mini-playhead" aria-hidden="true"></span>
+        <span class="mini-playhead"></span>
       </div>
 
       <div class="preview-actions">
-        <a class="button primary" routerLink="/studio">Ouvrir le studio <span aria-hidden="true">↗</span></a>
-        <a class="button" routerLink="/projects">Mes projets</a>
+        @if (featured(); as project) {
+          <a class="button primary" [routerLink]="['/studio', project.id]">Reprendre « {{ project.title }} » <span aria-hidden="true">↗</span></a>
+          <a class="button" routerLink="/studio">Nouvelle session</a>
+        } @else if (projectsState() === 'error') {
+          <button type="button" class="button primary" (click)="loadRecentProjects()">Réessayer</button>
+          <a class="button" routerLink="/studio">Ouvrir le studio</a>
+        } @else if (auth.isAuthenticated()) {
+          <a class="button primary" routerLink="/studio">Ouvrir le studio <span aria-hidden="true">↗</span></a>
+        } @else {
+          <a class="button primary" routerLink="/studio">Ouvrir le studio <span aria-hidden="true">↗</span></a>
+          <a class="button" routerLink="/login">Se connecter</a>
+        }
       </div>
     </article>
 
-    <aside class="panel recent-sessions" aria-labelledby="recent-title">
-      <h3 id="recent-title">Sessions récentes</h3>
-      <ul>
-        @for (project of projects; track project.title; let i = $index) {
-          <li>
-            <a routerLink="/studio" [attr.aria-label]="'Ouvrir le studio de démonstration — ' + project.title">
-              <span class="recent-thumb" aria-hidden="true" [style.--clip]="laneColor(i)"></span>
-              <span class="recent-text"><b>{{ project.title }}</b><small>{{ project.bpm }} BPM · {{ project.key }}</small></span>
-              <span class="recent-date">{{ project.updated }}</span>
-            </a>
-          </li>
-        }
-      </ul>
-      <p class="demo-note">Sessions de démonstration — ta prochaine création reste à écrire.</p>
-    </aside>
+    @if (others().length > 0) {
+      <aside class="panel recent-sessions" aria-labelledby="recent-title">
+        <h3 id="recent-title">Sessions récentes</h3>
+        <ul>
+          @for (project of others(); track project.id; let i = $index) {
+            <li>
+              <a [routerLink]="['/studio', project.id]" [attr.aria-label]="'Ouvrir ' + project.title">
+                <span class="recent-thumb" aria-hidden="true" [style.--clip]="laneColor(i + 1)"></span>
+                <span class="recent-text"><b>{{ project.title }}</b><small>{{ project.bpm }} BPM · {{ keyLabel(project.key) }}</small></span>
+                <span class="recent-date">{{ formatUpdated(project.updatedAt) }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </aside>
+    }
   </div>
 </section>
 

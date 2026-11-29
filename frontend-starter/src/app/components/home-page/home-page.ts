@@ -1,6 +1,11 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild, viewChildren } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { DEMO_PREVIEW_BARS, DEMO_PROJECTS, DEMO_SESSION_LANES } from '../../shared/models/demo-projects';
+import { NOTE_NAMES, SCALE_LABELS } from '../../shared/audio/pitch/musical-scale';
+import type { ProjectKeySignature, ProjectSummary } from '../../shared/models/musical-project.model';
+import { PREVIEW_BARS, PREVIEW_LANES } from '../../shared/models/studio-preview';
+import { AuthService } from '../../shared/services/auth.service';
+import { ProjectService } from '../../shared/services/project.service';
 import { AmbientSoundService } from '../../shared/services/ambient-sound.service';
 import type { CinematicScene } from './scene/cinematic-scene';
 
@@ -16,6 +21,9 @@ const JOURNEY_STEPS = [
 
 /** Duration (in progress units) of a caption fading in or out. */
 const CAPTION_FADE = 0.06;
+
+/** Projets récents affichés sur l'accueil : le dernier en vedette, les suivants en liste. */
+const RECENT_PROJECTS_LIMIT = 5;
 
 const ramp = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)));
 
@@ -37,11 +45,19 @@ export class HomePageComponent {
     const step = this.steps[this.activeStep()];
     return step ? `${step.title}. ${step.text}` : '';
   });
-  readonly projects = DEMO_PROJECTS;
-  readonly featured = DEMO_PROJECTS[0];
-  readonly lanes = DEMO_SESSION_LANES;
-  readonly previewBars = DEMO_PREVIEW_BARS;
-  readonly bars = Array.from({ length: DEMO_PREVIEW_BARS }, (_, index) => index + 1);
+  readonly auth = inject(AuthService);
+  readonly lanes = PREVIEW_LANES;
+  readonly previewBars = PREVIEW_BARS;
+  readonly bars = Array.from({ length: PREVIEW_BARS }, (_, index) => index + 1);
+
+  /** Projets récents de l'utilisateur connecté (triés par date de modification côté serveur). */
+  readonly recentProjects = signal<readonly ProjectSummary[]>([]);
+  readonly projectsState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  readonly featured = computed(() => this.recentProjects()[0] ?? null);
+  readonly others = computed(() => this.recentProjects().slice(1));
+  keyLabel(key: ProjectKeySignature): string {
+    return `${NOTE_NAMES[key.root] ?? '?'} ${SCALE_LABELS[key.scale] ?? ''}`.trim();
+  }
 
   readonly workflows = [
     { number: '01', title: 'Compose', description: 'Batterie en pas, éditeur de notes et instruments jouables au clavier.', link: '/studio', action: 'Créer une production' },
@@ -49,11 +65,33 @@ export class HomePageComponent {
     { number: '03', title: 'Publie', description: 'Règle la table de mixage, exporte le mix final et publie-le pour le faire écouter.', link: '/publications', action: 'Voir les publications' },
   ];
 
+  /** Charge les derniers projets ; un visiteur non connecté voit une invitation à la place. */
+  loadRecentProjects(): void {
+    if (!this.auth.isAuthenticated() || this.projectsState() === 'loading') return;
+    this.projectsState.set('loading');
+    this.projectService.list(1, RECENT_PROJECTS_LIMIT).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (page) => {
+        this.recentProjects.set(page.items);
+        this.projectsState.set('ready');
+      },
+      error: (error: unknown) => {
+        console.error('Projets récents indisponibles', error);
+        this.projectsState.set('error');
+      },
+    });
+  }
+
+  formatUpdated(iso: string): string {
+    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  }
+
   /** Couleur de piste réutilisée pour la vignette d'une session récente. */
   laneColor(index: number): string {
     return this.lanes[index % this.lanes.length].color;
   }
 
+  private readonly projectService = inject(ProjectService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly canvasHost = viewChild.required<ElementRef<HTMLElement>>('canvasHost');
   private readonly fade = viewChild.required<ElementRef<HTMLElement>>('fade');
@@ -67,7 +105,7 @@ export class HomePageComponent {
   private destroyed = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       window.removeEventListener('scroll', this.updateScroll);
       window.removeEventListener('resize', this.updateScroll);
@@ -76,6 +114,7 @@ export class HomePageComponent {
       this.scene = null;
     });
     // Browser only, after the hero exists. three.js is loaded on demand so it stays out of the initial bundle.
+    this.loadRecentProjects();
     afterNextRender(() => {
       window.addEventListener('scroll', this.updateScroll, { passive: true });
       window.addEventListener('resize', this.updateScroll);

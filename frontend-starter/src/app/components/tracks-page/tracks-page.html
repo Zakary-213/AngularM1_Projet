@@ -1,8 +1,8 @@
 <section>
   <div class="hero">
     <p class="eyebrow">MA BIBLIOTHÈQUE</p>
-    <h1>Backing tracks</h1>
-    <p>Importez, retrouvez et écoutez vos morceaux de travail.</p>
+    <h1>Instrumentales</h1>
+    <p>Importez une instrumentale ou retrouvez les fichiers audio de vos projets.</p>
   </div>
 
   <div class="grid">
@@ -44,14 +44,13 @@
         <p class="error" role="alert">{{ uploadError() }}</p>
       }
       @if (uploadSuccess()) {
-        <p class="success" role="status">Succès ! Piste ajoutée à votre bibliothèque.</p>
+        <p class="success" role="status">Fichier ajouté à votre bibliothèque.</p>
       }
     </article>
 
-    <!-- Colonne Mes Pistes -->
     <article class="card">
       <div class="row header-row">
-        <h2>Mes pistes</h2>
+        <h2>Fichiers audio</h2>
         <div class="header-actions">
           <input
             type="search"
@@ -88,7 +87,7 @@
       }
 
       @if (loading()) {
-        <p class="status-info">Chargement des morceaux…</p>
+        <p class="status-info">Chargement des fichiers audio…</p>
       }
 
       <!-- Liste des pistes sous forme de cards -->
@@ -132,7 +131,7 @@
                 [attr.aria-busy]="deleting() === track.id"
                 (click)="delete(track)"
                 [attr.aria-label]="'Supprimer ' + track.title"
-                title="Supprimer la piste"
+                title="Supprimer le fichier audio"
               >
                 @if (deleting() === track.id) {
                   Suppression…
@@ -145,9 +144,9 @@
         } @empty {
           <p class="empty-state">
             @if (searchFilter()) {
-              Aucun morceau ne correspond à votre recherche.
+              Aucun fichier audio ne correspond à votre recherche.
             } @else {
-              Aucune piste dans votre bibliothèque.
+              Aucun fichier audio dans votre bibliothèque.
             }
           </p>
         }

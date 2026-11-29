@@ -2,6 +2,23 @@
   display: block;
 }
 
+.grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.card label {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.card input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.header-actions {
+  max-width: 100%;
+}
+
 .error {
   color: #a33;
   margin-top: 0.5rem;
@@ -32,6 +49,7 @@
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
@@ -41,7 +59,8 @@
   border: 1px solid #b8cbc5;
   border-radius: 8px;
   font-size: 0.85rem;
-  min-width: 170px;
+  flex: 1 1 170px;
+  min-width: 0;
 }
 
 .btn-secondary {
@@ -69,6 +88,7 @@
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
+  overflow-wrap: anywhere;
 }
 
 .pulse-indicator {
@@ -165,6 +185,8 @@
   gap: 0.3rem;
   flex: 1;
   margin-right: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .track-title-row {
@@ -241,6 +263,8 @@
   padding-top: 1rem;
   border-top: 1px solid #e1ebe7;
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   justify-content: space-between;
   align-items: center;
 }
@@ -274,4 +298,10 @@
 
 .upload-progress .status-info {
   margin-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .track-card { flex-wrap: wrap; gap: 0.75rem; }
+  .track-info { flex-basis: 100%; margin-right: 0; }
 }

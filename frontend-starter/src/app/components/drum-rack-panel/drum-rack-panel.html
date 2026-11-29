@@ -1,6 +1,6 @@
-<div class="patterns" role="group" aria-label="Patterns du projet">
+<div class="patterns" role="group" aria-label="Parties de batterie">
   <div class="field">
-    <label for="pattern-select">Pattern affiché</label>
+    <label for="pattern-select">Partie affichée</label>
     <select id="pattern-select" (change)="onPatternChange($event)">
       @for (entry of session.patterns(); track entry.id) {
         <option [value]="entry.id" [selected]="entry.id === session.editedPatternId()">{{ entry.name }}</option>
@@ -15,24 +15,24 @@
       }
     </select>
   </div>
-  <button type="button" (click)="create()" [disabled]="session.patterns().length + session.melodicPatterns().length >= maxPatterns" aria-label="Nouveau pattern">＋ Nouveau</button>
-  <button type="button" (click)="duplicate()" [disabled]="session.patterns().length + session.melodicPatterns().length >= maxPatterns" aria-label="Dupliquer le pattern">Dupliquer</button>
-  <button type="button" (click)="startRename()" aria-label="Renommer le pattern">Renommer</button>
-  <button type="button" (click)="askDelete()" [disabled]="session.patterns().length <= 1" aria-label="Supprimer le pattern">Supprimer</button>
+  <button type="button" (click)="create()" [disabled]="session.patterns().length + session.melodicPatterns().length >= maxPatterns" aria-label="Nouvelle partie de batterie">＋ Nouveau</button>
+  <button type="button" (click)="duplicate()" [disabled]="session.patterns().length + session.melodicPatterns().length >= maxPatterns" aria-label="Dupliquer la partie de batterie">Dupliquer</button>
+  <button type="button" (click)="startRename()" aria-label="Renommer la partie de batterie">Renommer</button>
+  <button type="button" (click)="askDelete()" [disabled]="session.patterns().length <= 1" aria-label="Supprimer la partie de batterie">Supprimer</button>
   <small class="muted" role="status">
-    {{ session.patterns().length }} pattern{{ session.patterns().length > 1 ? 's' : '' }} · celui-ci est joué par {{ usage() }} clip{{ usage() > 1 ? 's' : '' }}
+    {{ session.patterns().length }} partie{{ session.patterns().length > 1 ? 's' : '' }} · la partie affichée est jouée par {{ usage() }} bloc{{ usage() > 1 ? 's' : '' }}
   </small>
 </div>
 @if (renaming()) {
   <form class="inline-form" [formGroup]="renameForm" (ngSubmit)="rename()">
-    <label for="pattern-name">Nom du pattern</label>
+    <label for="pattern-name">Nom de la partie</label>
     <input id="pattern-name" type="text" formControlName="name" [maxlength]="nameMaxLength" />
     <button type="submit" class="button primary">Enregistrer</button>
     <button type="button" (click)="renaming.set(false)">Annuler</button>
   </form>
 }
 @if (confirmDelete()) {
-  <div class="inline-form" role="group" aria-label="Confirmer la suppression du pattern">
+  <div class="inline-form" role="group" aria-label="Confirmer la suppression de la partie de batterie">
     <span>Supprimer « {{ session.editedPattern().name }} » ?</span>
     <button type="button" class="danger" (click)="delete()">Confirmer la suppression</button>
     <button type="button" (click)="confirmDelete.set(false)">Annuler</button>

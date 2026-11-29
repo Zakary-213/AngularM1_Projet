@@ -51,7 +51,7 @@ describe('TracksPage — suppression et upload', () => {
     http.expectOne('/api/tracks?page=1&limit=5').flush({ ...page, items: [], total: 0 });
     expect(component.tracks()).toEqual([]);
     expect(component.deleting()).toBeNull();
-    expect(snackBar.open).toHaveBeenCalledWith('Piste "Solo test" supprimée.', 'Fermer', expect.any(Object));
+    expect(snackBar.open).toHaveBeenCalledWith('Fichier « Solo test » supprimé.', 'Fermer', expect.any(Object));
   });
 
   it('n’envoie aucune suppression si la confirmation est annulée', () => {
@@ -69,7 +69,7 @@ describe('TracksPage — suppression et upload', () => {
     http.expectOne('/api/tracks?page=1&limit=5').flush({ ...page, items: [], total: 0 });
     expect(component.deleting()).toBeNull();
     expect(component.tracks()).toEqual([]);
-    expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('déjà été supprimée ou ne vous est pas accessible'), 'Fermer', expect.any(Object));
+    expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('Ce fichier audio a déjà été supprimé ou est inaccessible'), 'Fermer', expect.any(Object));
   });
 
   function startUpload() {

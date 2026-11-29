@@ -48,11 +48,11 @@ describe('StudioSessionService — Piano Roll et pistes d’instruments (M4)', (
 
   it('refuse de supprimer un pattern joué par un clip, accepte ensuite', () => {
     const clip = session.addInstrumentClipAtPlayhead('melody', DEFAULT_MELODY_PATTERN_ID)!;
-    expect(session.deleteMelodicPattern(DEFAULT_MELODY_PATTERN_ID)).toBe('Ce pattern est joué par 1 clip : changez leur pattern ou supprimez-les d\'abord.');
+    expect(session.deleteMelodicPattern(DEFAULT_MELODY_PATTERN_ID)).toBe('Cette partie est jouée par 1 bloc. Retirez-la de l’arrangement avant de la supprimer.');
     session.removeInstrumentClip('melody', clip);
     expect(session.deleteMelodicPattern(DEFAULT_MELODY_PATTERN_ID)).toBeNull();
     expect(session.melodicPatterns().map(pattern => pattern.id)).toEqual([DEFAULT_BASS_PATTERN_ID]);
-    expect(session.deleteMelodicPattern(DEFAULT_BASS_PATTERN_ID)).toBe('Le projet garde au moins un pattern mélodique.');
+    expect(session.deleteMelodicPattern(DEFAULT_BASS_PATTERN_ID)).toBe('Le projet doit garder au moins une partie d’instrument.');
   });
 
   it('les clips de mélodie et de basse sont annulables et allongent le morceau', () => {

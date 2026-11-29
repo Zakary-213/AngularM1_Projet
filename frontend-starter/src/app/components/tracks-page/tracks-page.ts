@@ -199,7 +199,7 @@ export class TracksPageComponent implements OnDestroy {
   delete(track: Track): void {
     if (this.deleting()) return;
 
-    if (!confirm(`Supprimer définitivement la piste "${track.title}" ?`)) {
+    if (!confirm(`Supprimer définitivement le fichier « ${track.title} » ?`)) {
       return;
     }
 
@@ -210,20 +210,20 @@ export class TracksPageComponent implements OnDestroy {
       next: () => {
         console.debug('[TracksPage] Piste supprimée', track.id);
         this.removeDeletedTrack(track);
-        this.snackBar.open(`Piste "${track.title}" supprimée.`, 'Fermer', {
+        this.snackBar.open(`Fichier « ${track.title} » supprimé.`, 'Fermer', {
           duration: 5000,
           panelClass: ['snackbar-success'],
         });
       },
       error: (error: HttpErrorResponse) => {
         console.error('[TracksPage] Suppression impossible', error.status);
-        let message = 'Impossible de supprimer la piste. Réessayez plus tard.';
+        let message = 'Impossible de supprimer le fichier audio. Réessayez plus tard.';
         if (error.status === 404 || error.status === 403) {
           // Le backend renvoie aussi 404 pour une piste appartenant à un autre compte.
-          message = 'Cette piste a déjà été supprimée ou ne vous est pas accessible. La liste a été actualisée.';
+          message = 'Ce fichier audio a déjà été supprimé ou est inaccessible. La liste a été actualisée.';
           this.removeDeletedTrack(track);
         } else if (error.status === 401) {
-          message = 'Votre session a expiré. Reconnectez-vous pour supprimer une piste.';
+          message = 'Votre session a expiré. Reconnectez-vous pour supprimer un fichier audio.';
         } else if (error.status === 0) {
           message = 'Serveur injoignable. Vérifiez votre connexion puis réessayez.';
         }

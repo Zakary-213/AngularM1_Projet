@@ -4,6 +4,7 @@ import { validateAudioFile } from './audio-file';
 import {
   DEFAULT_KIT,
   DEFAULT_PATTERN_ID,
+  DEFAULT_PATTERN_NAME,
   DrumKit,
   DrumPattern,
   DrumVoice,
@@ -212,7 +213,7 @@ export class StudioSessionService implements OnDestroy {
   /** BPM effectivement utilisé : une saisie invalide ne l'écrase jamais. */
   readonly bpm = signal(DEFAULT_BPM);
   /** Bibliothèque de patterns du projet (M3) ; chaque clip de batterie en joue un. */
-  readonly patterns = signal<readonly PatternEntry[]>([{ id: DEFAULT_PATTERN_ID, name: 'Pattern 01', steps: createDemoPattern(), kit: DEFAULT_KIT }]);
+  readonly patterns = signal<readonly PatternEntry[]>([{ id: DEFAULT_PATTERN_ID, name: DEFAULT_PATTERN_NAME, steps: createDemoPattern(), kit: DEFAULT_KIT }]);
   /** Pattern affiché et modifié dans le Drum Rack. */
   readonly editedPatternId = signal(DEFAULT_PATTERN_ID);
   readonly editedPattern = computed(() => this.patterns().find(entry => entry.id === this.editedPatternId()) ?? this.patterns()[0]);
@@ -429,11 +430,11 @@ export class StudioSessionService implements OnDestroy {
   deletePattern(id: string): string | null {
     const patterns = this.patterns();
     if (patterns.length <= 1) {
-      return 'Le projet garde au moins un pattern.';
+      return 'Le projet doit garder au moins une partie de batterie.';
     }
     const used = clipsUsingPattern(this.drumClips(), id);
     if (used > 0) {
-      return `Ce pattern est joué par ${used} clip${used > 1 ? 's' : ''} : changez leur pattern ou supprimez-les d'abord.`;
+      return `Cette partie est jouée par ${used} bloc${used > 1 ? 's' : ''}. Retirez-la de l’arrangement avant de la supprimer.`;
     }
     const remaining = patterns.filter(entry => entry.id !== id);
     this.patterns.set(remaining);
@@ -445,7 +446,7 @@ export class StudioSessionService implements OnDestroy {
 
   /** Remplace la bibliothèque de patterns (ouverture d'un projet). */
   loadPatterns(patterns: readonly PatternEntry[]): void {
-    const safe = patterns.length > 0 ? patterns : [{ id: DEFAULT_PATTERN_ID, name: 'Pattern 01', steps: createEmptyPattern(), kit: DEFAULT_KIT }];
+    const safe = patterns.length > 0 ? patterns : [{ id: DEFAULT_PATTERN_ID, name: DEFAULT_PATTERN_NAME, steps: createEmptyPattern(), kit: DEFAULT_KIT }];
     this.patterns.set(safe);
     this.editedPatternId.set(safe[0].id);
   }
@@ -600,11 +601,11 @@ export class StudioSessionService implements OnDestroy {
   deleteMelodicPattern(id: string): string | null {
     const patterns = this.melodicPatterns();
     if (patterns.length <= 1) {
-      return 'Le projet garde au moins un pattern mélodique.';
+      return 'Le projet doit garder au moins une partie d’instrument.';
     }
     const used = instrumentClipsUsing(this.instrumentClips(), id);
     if (used > 0) {
-      return `Ce pattern est joué par ${used} clip${used > 1 ? 's' : ''} : changez leur pattern ou supprimez-les d'abord.`;
+      return `Cette partie est jouée par ${used} bloc${used > 1 ? 's' : ''}. Retirez-la de l’arrangement avant de la supprimer.`;
     }
     if (this.auditionPatternId() === id) {
       this.stopPlayback();
@@ -1595,7 +1596,7 @@ export class StudioSessionService implements OnDestroy {
     this.exportError.set(null);
     this.exportReport.set(null);
     if (!plan.ok) {
-      this.exportError.set('Rien à exporter : placez un clip, une instrumentale ou une prise sur la timeline.');
+      this.exportError.set('Rien à exporter. Placez un bloc de batterie, un bloc d’instrument, une instrumentale ou une prise dans l’arrangement.');
       return null;
     }
     this.exporting.set(true);

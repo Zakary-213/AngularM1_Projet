@@ -41,6 +41,7 @@ export interface PatternEntry {
 export const MAX_PATTERNS = 64;
 export const PATTERN_NAME_MAX_LENGTH = 40;
 export const DEFAULT_PATTERN_ID = 'pattern-1';
+export const DEFAULT_PATTERN_NAME = 'Partie 01';
 
 function rowFrom(hits: Readonly<Record<number, number>>): number[] {
   return Array.from({ length: STEPS_PER_BAR }, (_, step) => hits[step] ?? 0);
@@ -125,9 +126,9 @@ export function createPatternId(): string {
   return `pattern-${crypto.randomUUID()}`;
 }
 
-/** Nom « Pattern NN » suivant, d'après les noms existants. */
+/** Les anciens noms automatiques « Pattern NN » comptent dans la numérotation. */
 export function nextPatternName(patterns: readonly PatternEntry[]): string {
-  const numbers = patterns.map(pattern => /^Pattern (\d+)$/.exec(pattern.name)?.[1]).filter(Boolean).map(Number);
+  const numbers = patterns.map(pattern => /^(?:Partie|Pattern) (\d+)$/.exec(pattern.name)?.[1]).filter(Boolean).map(Number);
   const next = Math.max(0, ...numbers) + 1;
-  return `Pattern ${String(next).padStart(2, '0')}`;
+  return `Partie ${String(next).padStart(2, '0')}`;
 }

@@ -49,7 +49,7 @@ export class MixerPanelComponent {
   ];
   readonly effects: readonly { kind: FxKind; label: string }[] = [
     { kind: 'reverb', label: 'Réverbération' },
-    { kind: 'delay', label: 'Delay' },
+    { kind: 'delay', label: 'Écho' },
   ];
 
   /** Vumètres en saturation (alerte maintenue CLIP_HOLD_MS après le dernier dépassement). */

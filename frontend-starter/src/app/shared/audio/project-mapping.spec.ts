@@ -238,7 +238,7 @@ describe('conversion studio ↔ format de sauvegarde', () => {
   });
 
   it('nouveau projet : rythme de départ pour « Créer », grille vide pour « Importer »', () => {
-    expect(fromProject(project({ origin: 'create' })).patterns).toEqual([{ id: 'pattern-1', name: 'Pattern 01', steps: createDemoPattern(), kit: 'boomBap' }]);
+    expect(fromProject(project({ origin: 'create' })).patterns).toEqual([{ id: 'pattern-1', name: 'Partie 01', steps: createDemoPattern(), kit: 'boomBap' }]);
     expect(fromProject(project({ origin: 'import' })).patterns[0].steps).toEqual(createEmptyPattern());
   });
 

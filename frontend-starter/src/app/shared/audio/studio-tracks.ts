@@ -45,8 +45,8 @@ export const DEFAULT_VOCAL_TRACK: VocalTrack = {
 
 export function studioTracks(vocalTracks: readonly VocalTrack[], instrumentTracks = DEFAULT_INSTRUMENT_TRACKS): StudioTrackInfo[] {
   return [
-    { id: 'drums', name: 'Batterie', type: 'Drum Rack', color: '#c1ed75', className: 'clip-lime' },
-    ...instrumentTracks.map(({ id, name, color }) => ({ id, name, color, type: id === 'bass' ? 'Piano Roll · 808' : 'Piano Roll', className: id === 'bass' ? 'clip-rose' : 'clip-peach' })),
+    { id: 'drums', name: 'Batterie', type: 'Grille de batterie', color: '#c1ed75', className: 'clip-lime' },
+    ...instrumentTracks.map(({ id, name, color }) => ({ id, name, color, type: id === 'bass' ? 'Éditeur de notes · 808' : 'Éditeur de notes', className: id === 'bass' ? 'clip-rose' : 'clip-peach' })),
     { id: 'instrumental', name: 'Instrumentale', type: 'Audio importé', color: '#bda4fa', className: 'clip-purple' },
     ...vocalTracks.map(({ id, name, color }) => ({ id, name, color, type: 'Prise micro', className: 'clip-blue' })),
   ];

@@ -58,14 +58,14 @@
 
   <section class="channel master" aria-labelledby="mix-master">
     <span class="color master-color" aria-hidden="true"></span>
-    <h3 id="mix-master">Master</h3>
+    <h3 id="mix-master">Sortie générale</h3>
     <div class="meter-row">
       <div class="meter" aria-hidden="true"><span class="meter-bar" data-meter="master"></span></div>
       <span class="clip-slot" role="status">@if (clipping().has('master')) {<strong class="clip">Saturation</strong>}</span>
     </div>
     <label for="vol-master">Volume : <b>{{ formatMasterDb(masterDb()) }}</b></label>
-    <input id="vol-master" type="range" [min]="minMasterDb" [max]="maxMasterDb" step="0.5" [value]="masterDb()" (input)="onMaster($event)" aria-label="Volume Master" [attr.aria-valuetext]="formatMasterDb(masterDb())" />
-    <small class="state">Limiteur de sécurité après le volume. « Saturation » signale un niveau qui dépasserait 0 dBFS sans lui : baissez le Master ou les pistes concernées.</small>
+    <input id="vol-master" type="range" [min]="minMasterDb" [max]="maxMasterDb" step="0.5" [value]="masterDb()" (input)="onMaster($event)" aria-label="Volume de la sortie générale" [attr.aria-valuetext]="formatMasterDb(masterDb())" />
+    <small class="state">Limiteur de sécurité après le volume. « Saturation » signale un niveau qui dépasserait 0 dBFS sans lui : baissez le volume de la sortie générale ou les pistes concernées.</small>
   </section>
 </div>
-<p class="note">Tous ces réglages (volume, mute, solo, panoramique, égaliseur, réverbération, delay, Master) s'appliquent pendant la lecture et dans l'export WAV, et sont conservés à la sauvegarde. Les fichiers d'origine ne sont jamais modifiés. Le delay suit le tempo (croche pointée) ; la réverbération et le delay sont partagés par toutes les pistes. Le métronome n'est jamais exporté.</p>
+<p class="note">Tous ces réglages (volume, mute, solo, panoramique, égaliseur, réverbération, écho, volume de la sortie générale) s'appliquent pendant la lecture et dans l'export WAV, et sont conservés à la sauvegarde. Les fichiers d'origine ne sont jamais modifiés. L’écho suit le tempo (croche pointée) ; la réverbération et l’écho sont partagés par toutes les pistes. Le métronome n'est jamais exporté.</p>

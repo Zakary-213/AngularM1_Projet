@@ -78,7 +78,7 @@ describe('notes du Piano Roll (M4)', () => {
       pattern = 'pattern' in result ? result.pattern : pattern;
     }
     expect(pattern.notes).toHaveLength(MAX_NOTES_PER_PATTERN);
-    expect(addNote(pattern, { pitch: 1, startStep: 40, durationSteps: 1 })).toEqual({ error: '512 notes maximum par pattern.' });
+    expect(addNote(pattern, { pitch: 1, startStep: 40, durationSteps: 1 })).toEqual({ error: '512 notes maximum par partie.' });
   });
 
   it('déplace une note sans sortir du pattern ni de la tessiture', () => {

@@ -16,7 +16,7 @@ export class WaveformComponent implements OnDestroy {
   /** Bornes de la portion affichée, en secondes depuis le début du fichier. */
   readonly fromSeconds = input(0);
   readonly toSeconds = input<number | null>(null);
-  readonly color = input('#bda4fa');
+  readonly color = input('#c78bff');
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly size = signal({ width: 0, height: 0 });

@@ -13,8 +13,8 @@ input[type='text'] {
   width: 100%;
   padding: 8px 10px;
   border-radius: 6px;
-  border: 1px solid #404040;
-  background: #0d0d0d;
+  border: 1px solid var(--line-strong);
+  background: var(--field);
   color: inherit;
 }
 
@@ -26,7 +26,7 @@ input[type='text'] {
 .origin span { display: flex; flex-direction: column; gap: 4px; }
 .origin small { color: var(--muted); font-size: 12px; }
 
-.error { color: #ff8a80; margin: 0; }
+.error { color: var(--danger-text); margin: 0; }
 
 .project-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .project-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -39,11 +39,11 @@ input[type='text'] {
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
 .rename { display: flex; flex-direction: column; gap: 8px; }
 .confirm p { margin: 0 0 4px; font-size: 13px; }
-button.danger { background: #b3261e; border-color: #b3261e; color: #ffffff; }
+button.danger { background: var(--danger); border-color: var(--danger); color: var(--text); }
 
 .list-error, .empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .list-error p { margin: 0; }
 
 .pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 20px; font-size: 13px; }
 
-a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #8bc8dd; outline-offset: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

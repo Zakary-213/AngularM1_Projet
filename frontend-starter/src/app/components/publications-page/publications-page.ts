@@ -8,7 +8,7 @@ import { PublicationService } from '../../shared/services/publication.service';
 /** Nombre de morceaux chargés à chaque page de la liste publique. */
 export const PUBLICATIONS_PAGE_SIZE = 12;
 /** Couleurs de pochette existantes, choisies d'après l'identifiant (stable d'une visite à l'autre). */
-const COVER_COLORS = ['lime', 'purple', 'peach', 'orange'] as const;
+const COVER_COLORS = ['tone-amber', 'tone-ember', 'tone-violet', 'tone-cream'] as const;
 
 type LoadState = 'loading' | 'loaded' | 'error';
 

@@ -57,44 +57,86 @@
   </div>
 </div>
 
-<section class="home-section selected-work" aria-labelledby="sessions-title">
+<section class="home-section last-session" aria-labelledby="sessions-title">
   <div class="editorial-heading">
-    <div><p class="eyebrow">01 / VOTRE ESPACE CRÉATIF</p><h2 id="sessions-title">LES SESSIONS.</h2></div>
-    <a routerLink="/projects">Tous les projets <span>↗</span></a>
+    <div><p class="eyebrow">01 / Ton espace créatif</p><h2 id="sessions-title">Reprends là où tu t’es arrêté<span>.</span></h2></div>
+    <a class="heading-link" routerLink="/projects">Tous les projets <span aria-hidden="true">→</span></a>
   </div>
-  <div class="project-grid">
-    @for (project of projects; track project.title) {
-      <a class="project-card" routerLink="/studio" [attr.aria-label]="'Ouvrir la maquette de studio — ' + project.title">
-        <div [class]="'cover ' + project.color">
-          <span class="cover-topline">ZAKAT RECORD / DEMO {{ project.number }}</span>
-          <div class="cover-lines" aria-hidden="true"></div>
-          <span class="cover-number">{{ project.number }}</span>
-          <span class="cover-caption">{{ project.genre }}</span>
-          <span class="cover-open" aria-hidden="true">↗</span>
+
+  <div class="session-layout">
+    <article class="panel session-preview" aria-labelledby="preview-title">
+      <div class="preview-head">
+        <div>
+          <p class="eyebrow">Dernière session · démo</p>
+          <h3 id="preview-title">{{ featured.title }}</h3>
+          <p class="preview-meta">{{ featured.genre }} · {{ featured.bpm }} BPM · {{ featured.key }} · {{ featured.tracks }} pistes</p>
         </div>
-        <div class="project-title"><h3>{{ project.title }}</h3><span>↗</span></div>
-        <p>{{ project.genre }} <span>·</span> {{ project.bpm }} BPM</p>
-        <div class="card-footer"><span>{{ project.key }} / {{ project.tracks }} PISTES</span><span class="tag subtle">{{ project.status }}</span></div>
-      </a>
-    }
+        <span class="tag"><span class="status-dot" aria-hidden="true"></span>Session de démonstration</span>
+      </div>
+
+      <div class="mini-arrangement" role="img" [attr.aria-label]="'Aperçu de l’arrangement de ' + featured.title + ' : ' + lanes.length + ' pistes sur ' + previewBars + ' mesures'">
+        <div class="mini-ruler" aria-hidden="true">
+          <span>Mesure</span>
+          <div>@for (bar of bars; track bar) { <span>{{ bar }}</span> }</div>
+        </div>
+        @for (lane of lanes; track lane.name) {
+          <div class="mini-lane" [style.--clip]="lane.color">
+            <span class="mini-name"><i aria-hidden="true"></i>{{ lane.name }}</span>
+            <div class="mini-track">
+              @for (clip of lane.clips; track clip.start) {
+                <span class="mini-clip" [style.left.%]="clip.start / previewBars * 100" [style.width]="'calc(' + clip.length / previewBars * 100 + '% - 4px)'"></span>
+              }
+            </div>
+          </div>
+        }
+        <span class="mini-playhead" aria-hidden="true"></span>
+      </div>
+
+      <div class="preview-actions">
+        <a class="button primary" routerLink="/studio">Ouvrir le studio <span aria-hidden="true">↗</span></a>
+        <a class="button" routerLink="/projects">Mes projets</a>
+      </div>
+    </article>
+
+    <aside class="panel recent-sessions" aria-labelledby="recent-title">
+      <h3 id="recent-title">Sessions récentes</h3>
+      <ul>
+        @for (project of projects; track project.title; let i = $index) {
+          <li>
+            <a routerLink="/studio" [attr.aria-label]="'Ouvrir le studio de démonstration — ' + project.title">
+              <span class="recent-thumb" aria-hidden="true" [style.--clip]="laneColor(i)"></span>
+              <span class="recent-text"><b>{{ project.title }}</b><small>{{ project.bpm }} BPM · {{ project.key }}</small></span>
+              <span class="recent-date">{{ project.updated }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+      <p class="demo-note">Sessions de démonstration — ta prochaine création reste à écrire.</p>
+    </aside>
   </div>
-  <p class="demo-note">SESSIONS DE DÉMONSTRATION — VOTRE PROCHAINE CRÉATION RESTE À ÉCRIRE.</p>
 </section>
 
-<section class="workflow-section">
-  <div class="home-section">
-    <div class="editorial-heading"><div><p class="eyebrow">02 / L’ESSENTIEL, AU MÊME ENDROIT</p><h2>DU BEAT AU MORCEAU.</h2></div><span class="section-aside">VOTRE VISION.<br>VOTRE SIGNATURE.</span></div>
-    <div class="workflow-grid">
-      @for (workflow of workflows; track workflow.number) {
-        <article>
-          <span class="workflow-number">/ {{ workflow.number }}</span>
+<section class="home-section workflow-section" aria-labelledby="workflow-title">
+  <div class="editorial-heading">
+    <div><p class="eyebrow">02 / L’essentiel, au même endroit</p><h2 id="workflow-title">Du beat au morceau<span>.</span></h2></div>
+  </div>
+  <ol class="panel workflow-steps">
+    @for (workflow of workflows; track workflow.number) {
+      <li>
+        <span class="step-index">{{ workflow.number }}</span>
+        <div>
           <h3>{{ workflow.title }}</h3>
           <p>{{ workflow.description }}</p>
-          <a [routerLink]="workflow.link">{{ workflow.action }} <span>↗</span></a>
-        </article>
-      }
-    </div>
-  </div>
+          <a [routerLink]="workflow.link">{{ workflow.action }} <span aria-hidden="true">→</span></a>
+        </div>
+      </li>
+    }
+  </ol>
 </section>
 
-<section class="closing-cta"><p class="eyebrow">LE BON MOMENT, C’EST MAINTENANT.</p><h2>FAITES DU BRUIT<span>.</span></h2><p>Votre prochaine idée mérite mieux qu’une note dans votre téléphone.</p><a class="button primary" routerLink="/studio">Commencer une session <span>↗</span></a><span class="closing-caption">COMPOSEZ. ENREGISTREZ. PARTAGEZ.</span></section>
+<section class="closing-cta">
+  <p class="eyebrow">Le bon moment, c’est maintenant.</p>
+  <h2>Faites du bruit<span>.</span></h2>
+  <p>Votre prochaine idée mérite mieux qu’une note dans votre téléphone.</p>
+  <a class="button primary" routerLink="/studio">Commencer une session <span aria-hidden="true">↗</span></a>
+</section>

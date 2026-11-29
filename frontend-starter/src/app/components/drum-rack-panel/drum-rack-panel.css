@@ -31,11 +31,11 @@
   min-height: 44px;
   padding: 0;
   border-radius: 5px;
-  background: #1c1c1c;
+  background: var(--surface-2);
 }
 
 .step.beat {
-  background: #262626;
+  background: var(--surface-3);
 }
 
 .step {
@@ -58,12 +58,12 @@
 
 /* La tête de lecture ne repose pas que sur la couleur : bordure épaisse en plus. */
 .step.current {
-  outline: 3px solid #f7f7f7;
+  outline: 3px solid var(--line-strong);
   outline-offset: -3px;
 }
 
 .step:focus-visible {
-  outline: 3px solid #8bc8dd;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -79,13 +79,13 @@
 .patterns { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin-bottom: 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field label, .inline-form label { font-size: 12px; font-weight: 650; }
-select, input[type='text'] { min-height: 40px; max-width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #404040; background: #0d0d0d; color: inherit; }
+select, input[type='text'] { min-height: 40px; max-width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--field); color: inherit; }
 .patterns button, .inline-form button { min-height: 40px; padding: 6px 12px; font-size: 12px; }
 .inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; }
-button.danger { background: #b3261e; border-color: #b3261e; color: #ffffff; }
-.error { color: #ff8a80; font-size: 12px; }
+button.danger { background: var(--danger); border-color: var(--danger); color: var(--text); }
+.error { color: var(--danger-text); font-size: 12px; }
 .shift { white-space: nowrap; padding-right: 6px; }
 .shift-button { width: 28px; min-height: 44px; padding: 0; font-size: 11px; }
-button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #8bc8dd; outline-offset: 2px; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .row-head { display: inline-flex; align-items: center; gap: 6px; }
 .preview-button { width: 32px; min-height: 36px; padding: 0; font-size: 11px; }

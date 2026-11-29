@@ -430,6 +430,14 @@ Règles : l'auteur vient du JWT, jamais du corps ; seuls `projectId`, `title` et
 
 Choix techniques, fonctionnalités réalisées, tests exécutés et limites, mission par mission.
 
+### 29 novembre 2026 — Refonte visuelle « Braise cinématique » (#63)
+
+- Quatre directions de maquettes ont été comparées ; l’équipe a retenu **Braise cinématique**, qui étend à tout le site le halo orangé de l’animation 3D de l’accueil. Les couleurs viennent de la scène : nuit `#050505`, braise `#2a1608`, lampe et ruban LED `#ffb070`, ampoule `#ffd29a`, accent `#ff8a3d`.
+- La charte est centralisée en variables CSS dans [`styles.css`](frontend-starter/src/styles.css) : fonds, panneaux en verre fumé, lignes, texte, accents, rayons, ombres et lueurs. Les feuilles des composants utilisent ces variables au lieu de couleurs codées en dur. Les titres passent en Syne (paquet [`@fontsource/syne`](https://fontsource.org/fonts/syne), licence OFL, graisses 700 et 800 seulement, chargées par sous-ensemble Unicode).
+- L’accueil garde l’intro 3D et son parcours au défilement ; seules les teintes de la scène, de l’écran du studio et des légendes changent. Les trois couvertures colorées et les trois encadrés sont remplacés par un aperçu d’arrangement de démonstration, une liste de sessions récentes et une barre d’étapes. Le carrousel 3D des instruments garde son fonctionnement avec un éclairage et un socle aux couleurs de la charte.
+- Les couleurs de pistes suivent la palette (batterie, mélodie, basse, instrumentale, voix). Les anciennes couleurs par défaut des projets déjà sauvegardés sont remplacées à la lecture ; une couleur inconnue est conservée.
+- `npm run build` passe sans avertissement et les 424 tests frontend passent avec `npm test`, dont 3 nouveaux sur les couleurs de pistes. Au navigateur : accueil, studio (arrangement, batterie, éditeur de notes, table de mixage), bibliothèque, publications et connexion à 1 280 px et 375 px, sans débordement horizontal de la page. Non vérifié au navigateur : **Mes projets** et **Mon profil**, qui demandent une session connectée.
+
 ### 29 novembre 2026 — Choisir et jouer un instrument en 3D (#82)
 
 - Dans le studio, **Ajouter un instrument** ouvre le carrousel des douze instruments. La famille, le nom et la piste de destination accompagnent le modèle au premier plan. Les flèches, les boutons, le glissement horizontal et la molette font défiler les instruments. Sur le modèle, **Espace** lance la préécoute et **Entrée** place l’instrument dans l’arrangement.

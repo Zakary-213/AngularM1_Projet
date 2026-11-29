@@ -213,7 +213,7 @@ export function createStudioSet(shadowMapSize: number, compactScreen: boolean): 
   }
 
   // Lighting: warm, soft and indirect. No coloured neon, no glare.
-  const hemisphere = new HemisphereLight(0xffe8d0, 0x1a120c, 0.45);
+  const hemisphere = new HemisphereLight(0xffe8d0, 0x2a1608, 0.45);
   const key = new DirectionalLight(0xfff1e0, 1.3);
   key.position.set(1.5, 4, 2);
   key.target.position.set(0, 0.8, DESK.z);
@@ -224,9 +224,9 @@ export function createStudioSet(shadowMapSize: number, compactScreen: boolean): 
   key.shadow.radius = 5;
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 12 });
   key.shadow.camera.updateProjectionMatrix();
-  const lampLight = new PointLight(0xffc48a, 2.6, 3.5, 2);
+  const lampLight = new PointLight(0xffb070, 2.6, 3.5, 2);
   lampLight.position.set(-0.95, deskTop + 0.42, DESK.z - 0.15);
-  const biasLight = new PointLight(0xffa860, 1.4, 2.5, 2);
+  const biasLight = new PointLight(0xff8a3d, 1.4, 2.5, 2);
   biasLight.position.set(0, deskTop + 0.4, DESK.z - 0.45);
   group.add(hemisphere, key, key.target, lampLight, biasLight);
 
@@ -237,8 +237,8 @@ export function createStudioSet(shadowMapSize: number, compactScreen: boolean): 
     cameraPath: curve([[0, 1.75, 4.2], [0.35, 1.5, 2.2], [0.15, 1.3, 0.5], [0.02, 1.13, -0.5], [0, 1.12, -0.62]]),
     targetPath: curve([[0, 1.0, -1.6], [0, 0.95, -1.5], [0, 0.85, -1.25], [0, 0.78, -1.08], [0, 1.13, -1.55]]),
     fov: [46, 40],
-    background: new Color(0x0b0a09),
-    fog: { color: new Color(0x0b0a09), near: 6, far: 14 },
+    background: new Color(0x0c0705),
+    fog: { color: new Color(0x0c0705), near: 6, far: 14 },
     exposure: 1.0,
     environmentIntensity: 0.35,
     // A barely perceptible flicker gives the lamp some life.

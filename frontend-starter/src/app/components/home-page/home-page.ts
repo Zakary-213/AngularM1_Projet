@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DEMO_PROJECTS } from '../../shared/models/demo-projects';
+import { DEMO_PREVIEW_BARS, DEMO_PROJECTS, DEMO_SESSION_LANES } from '../../shared/models/demo-projects';
 import { AmbientSoundService } from '../../shared/services/ambient-sound.service';
 import type { CinematicScene } from './scene/cinematic-scene';
 
@@ -38,12 +38,21 @@ export class HomePageComponent {
     return step ? `${step.title}. ${step.text}` : '';
   });
   readonly projects = DEMO_PROJECTS;
+  readonly featured = DEMO_PROJECTS[0];
+  readonly lanes = DEMO_SESSION_LANES;
+  readonly previewBars = DEMO_PREVIEW_BARS;
+  readonly bars = Array.from({ length: DEMO_PREVIEW_BARS }, (_, index) => index + 1);
 
   readonly workflows = [
-    { number: '01', title: 'COMPOSEZ.', description: 'Une ligne de basse, un beat, une mélodie. Donnez une forme à ce que vous avez en tête.', link: '/studio', action: 'Créer une production' },
-    { number: '02', title: 'ENREGISTREZ.', description: 'Posez votre voix sur une instrumentale. Trouvez le bon équilibre, façonnez votre signature.', link: '/studio', action: 'Découvrir le studio' },
-    { number: '03', title: 'PARTAGEZ.', description: 'Publiez votre mix final pour le faire écouter.', link: '/publications', action: 'Voir les publications' },
+    { number: '01', title: 'Compose', description: 'Batterie en pas, éditeur de notes et instruments jouables au clavier.', link: '/studio', action: 'Créer une production' },
+    { number: '02', title: 'Enregistre', description: 'Pose ta voix sur l’instrumentale au métronome, puis corrige la justesse sans toucher à la prise originale.', link: '/studio', action: 'Découvrir le studio' },
+    { number: '03', title: 'Publie', description: 'Règle la table de mixage, exporte le mix final et publie-le pour le faire écouter.', link: '/publications', action: 'Voir les publications' },
   ];
+
+  /** Couleur de piste réutilisée pour la vignette d'une session récente. */
+  laneColor(index: number): string {
+    return this.lanes[index % this.lanes.length].color;
+  }
 
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly canvasHost = viewChild.required<ElementRef<HTMLElement>>('canvasHost');

@@ -21,6 +21,7 @@ const STOP_FADE_SECONDS = 0.03;
 export class SoundPreviewService {
   private readonly engine = inject(AudioEngineService);
   private current: GainNode | null = null;
+  private requestId = 0;
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** Identifiant du son en cours de préécoute, ou `null`. */
@@ -29,8 +30,11 @@ export class SoundPreviewService {
 
   /** À appeler depuis un clic : le contexte audio ne peut démarrer qu'après un geste. */
   async preview(entry: SoundEntry): Promise<void> {
+    const request = ++this.requestId;
     try {
       const { context, master } = await this.engine.start();
+      // L'utilisateur peut fermer le sélecteur ou écouter un autre son pendant la reprise audio.
+      if (request !== this.requestId) return;
       this.stopCurrent(context.currentTime);
       const output = context.createGain();
       output.connect(master);
@@ -45,6 +49,7 @@ export class SoundPreviewService {
       this.error.set(null);
       this.markPlaying(entry.id);
     } catch (error) {
+      if (request !== this.requestId) return;
       console.error('[library] préécoute impossible', error);
       this.playingId.set(null);
       this.error.set("La préécoute n'a pas pu démarrer : le moteur audio est indisponible dans ce navigateur.");
@@ -53,6 +58,7 @@ export class SoundPreviewService {
 
   /** Coupe la préécoute en cours (en quittant la page). */
   stop(): void {
+    this.requestId++;
     this.stopCurrent(this.engine.currentTime());
     this.clearTimer();
     this.playingId.set(null);

@@ -1,8 +1,9 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InstrumentPickerComponent } from './instrument-picker';
 import { SoundPreviewService } from '../../shared/audio/sound-preview.service';
+import { AudioEngineService } from '../../shared/audio/audio-engine.service';
 import { INSTRUMENTS, InstrumentId } from '../../shared/audio/melodic-pattern';
 
 describe('InstrumentPickerComponent', () => {
@@ -17,6 +18,20 @@ describe('InstrumentPickerComponent', () => {
       providers: [{ provide: SoundPreviewService, useValue: { preview, stop, playingId: signal<string | null>(null), error: signal<string | null>(null) } }],
     });
   });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function browser(width: number, reduceMotion: boolean) {
+    vi.stubGlobal('WebGL2RenderingContext', class {});
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: (!query.includes('min-width') || width >= 720)
+        && (!query.includes('no-preference') || !reduceMotion)
+        && (!query.includes(': reduce') || reduceMotion),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+  }
 
   function render() {
     const fixture = TestBed.createComponent(InstrumentPickerComponent);
@@ -39,6 +54,28 @@ describe('InstrumentPickerComponent', () => {
     expect(picked).toEqual(['electricGuitar']);
   });
 
+  it.each([{ width: 360, reduceMotion: false }, { width: 1280, reduceMotion: true }])(
+    'garde les cartes à $width px avec réduction des animations $reduceMotion', ({ width, reduceMotion }) => {
+      browser(width, reduceMotion);
+      const { fixture, root } = render();
+      fixture.detectChanges();
+      expect(root.querySelectorAll('.card')).toHaveLength(12);
+      expect(root.querySelector('canvas')).toBeNull();
+      expect(fixture.componentInstance.allowCarousel()).toBe(false);
+    });
+
+  it('revient aux cartes si le navigateur propose WebGL mais refuse le contexte', async () => {
+    browser(1280, false);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const { fixture, root } = render();
+    fixture.detectChanges();
+    const [deferred] = await fixture.getDeferBlocks();
+    await deferred.render(DeferBlockState.Complete);
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.card')).toHaveLength(12);
+    expect(root.querySelector('canvas')).toBeNull();
+  });
+
   it('préécoute un instrument et coupe le son à la fermeture', () => {
     const { fixture, root } = render();
     root.querySelector<HTMLButtonElement>('[aria-label="Écouter Cordes"]')!.click();
@@ -49,5 +86,21 @@ describe('InstrumentPickerComponent', () => {
     expect(closed).toBe(true);
     fixture.destroy();
     expect(stop).toHaveBeenCalled();
+  });
+
+  it('fermer pendant le premier démarrage audio annule la préécoute en attente', async () => {
+    const context = { createGain: vi.fn() };
+    let resume!: () => void;
+    const pending = new Promise<void>(resolve => { resume = resolve; });
+    const engine = { start: () => pending.then(() => ({ context })), currentTime: () => 0 };
+    TestBed.overrideProvider(AudioEngineService, { useValue: engine });
+    TestBed.overrideProvider(SoundPreviewService, { useFactory: () => new SoundPreviewService() });
+    const { fixture, root } = render();
+    root.querySelector<HTMLButtonElement>('[aria-label="Écouter Piano"]')!.click();
+    fixture.destroy();
+    resume();
+    await pending;
+    await Promise.resolve();
+    expect(context.createGain).not.toHaveBeenCalled();
   });
 });

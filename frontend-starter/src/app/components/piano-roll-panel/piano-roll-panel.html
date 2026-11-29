@@ -89,13 +89,13 @@
 </div>
 <div [inert]="session.noteRecordingActive()">
 <div class="roll-intro">
-  <button type="button" class="add-instrument" (click)="togglePicker()" [attr.aria-expanded]="session.instrumentPickerOpen()">
+  <button #pickerButton type="button" class="add-instrument" (click)="togglePicker()" [attr.aria-expanded]="session.instrumentPickerOpen()">
     {{ session.instrumentPickerOpen() ? 'Fermer le choix' : '＋ Ajouter un instrument' }}
   </button>
   <span class="muted">Guitare, cordes, basse, orgue… 12 instruments, placés dans l’arrangement en un clic.</span>
 </div>
 @if (session.instrumentPickerOpen()) {
-  <app-instrument-picker [destination]="pickerDestination()" (picked)="addInstrument($event)" (closed)="session.instrumentPickerTarget.set(null)" />
+  <app-instrument-picker [destination]="pickerDestination()" (picked)="addInstrument($event)" (closed)="closePicker()" />
 }
 @if (notice(); as text) { <p class="notice" role="status">{{ text }}</p> }
 

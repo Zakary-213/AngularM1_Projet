@@ -101,6 +101,7 @@ export class PianoRollPanelComponent implements OnDestroy {
   readonly pattern = this.session.editedMelodicPattern;
   readonly recorderOpen = signal(false);
   private readonly recorderSection = viewChild<ElementRef<HTMLElement>>('recorderSection');
+  private readonly pickerButton = viewChild<ElementRef<HTMLButtonElement>>('pickerButton');
   readonly takeLoop = signal(false);
   readonly takeMode = signal<TakeMode>('add');
   readonly takeGrid = signal<QuantizeGrid>(0);
@@ -320,7 +321,7 @@ export class PianoRollPanelComponent implements OnDestroy {
       this.message.set(`La limite de ${MAX_PATTERNS} parties est atteinte. Supprimez une partie pour ajouter un instrument.`);
       return;
     }
-    this.session.instrumentPickerTarget.set(null);
+    this.closePicker();
     const trackName = this.trackLabel();
     const bar = result.startBar + 1;
     this.notice.set(
@@ -333,6 +334,11 @@ export class PianoRollPanelComponent implements OnDestroy {
   togglePicker(): void {
     this.resetPanels();
     this.session.instrumentPickerTarget.update(target => target === null ? 'default' : null);
+  }
+
+  closePicker(): void {
+    this.session.instrumentPickerTarget.set(null);
+    this.pickerButton()?.nativeElement.focus({ preventScroll: true });
   }
 
   /** Place le pattern sur sa piste, à la mesure de la tête de lecture. */

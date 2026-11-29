@@ -14,9 +14,9 @@ import type { CinematicScene } from './scene/cinematic-scene';
  * values (0 → 1) where the caption is fully visible; they follow the camera path.
  */
 const JOURNEY_STEPS = [
-  { id: 'studio', number: '01', title: 'Le studio', tag: 'Ton espace', text: 'Un lieu pensé pour créer, de jour comme de nuit.', from: 0.14, to: 0.36 },
+  { id: 'studio', number: '01', title: 'Le studio', tag: 'Ton espace', text: 'Batterie, instruments, voix et mixage au même endroit.', from: 0.14, to: 0.36 },
   { id: 'synth', number: '02', title: 'Le synthé', tag: 'Compose', text: 'Trouve la mélodie, pose les accords, programme tes drums.', from: 0.5, to: 0.72 },
-  { id: 'session', number: '03', title: 'La session', tag: 'Mixe & exporte', text: 'Arrange, mixe et fais sonner ton morceau.', from: 0.86, to: 1.01 },
+  { id: 'session', number: '03', title: 'La session', tag: 'Mixe & exporte', text: 'Arrange tes pistes, mixe puis exporte ton morceau.', from: 0.86, to: 1.01 },
 ] as const;
 
 /** Duration (in progress units) of a caption fading in or out. */

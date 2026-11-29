@@ -5,7 +5,6 @@ import { unsavedChangesGuard } from './shared/guards/unsaved-changes.guard';
 import { LoginPageComponent } from './components/login-page/login-page';
 import { ProfilePageComponent } from './components/profile-page/profile-page';
 import { RegisterPageComponent } from './components/register-page/register-page';
-import { TracksPageComponent } from './components/tracks-page/tracks-page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'home' },
@@ -18,6 +17,5 @@ export const routes: Routes = [
   { path: 'login', title: 'Connexion · Zakat Record', component: LoginPageComponent, canActivate: [guestGuard] },
   { path: 'register', title: 'Inscription · Zakat Record', component: RegisterPageComponent, canActivate: [guestGuard] },
   { path: 'profile', title: 'Mon profil · Zakat Record', component: ProfilePageComponent, canActivate: [authGuard] },
-  { path: 'tracks', title: 'Instrumentales · Zakat Record', component: TracksPageComponent, canActivate: [authGuard] },
   { path: '**', redirectTo: 'home' },
 ];

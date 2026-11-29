@@ -5,7 +5,7 @@
   border-radius: 8px;
   padding: 14px 16px;
   margin-bottom: 14px;
-  background: var(--surface-2);
+  background: var(--surface-solid);
 }
 .picker-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .picker-head h3 { margin: 0 0 4px; font-size: 15px; }
@@ -41,6 +41,6 @@ h4 { margin: 14px 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform
 .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .card-actions button { min-height: 40px; padding: 6px 10px; font-size: 12px; }
 .listen { min-width: 40px; }
-.add { background: var(--text-soft); color: var(--accent-ink); border-color: var(--line-strong); font-weight: 650; }
+.add { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
 .error { color: var(--danger-text); font-size: 12px; }
 button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

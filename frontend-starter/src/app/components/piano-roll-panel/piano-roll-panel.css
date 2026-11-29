@@ -19,7 +19,7 @@
 .record-options .field { min-width: 0; max-width: 100%; }
 .record-loop { display: flex; gap: 8px; align-items: center; min-height: 40px; }
 .take-preview { max-width: 840px; margin: 8px 0; }
-.is-recording .take-preview { position: sticky; top: var(--recorder-top); z-index: 3; padding-block: 4px; background: var(--surface-2); }
+.is-recording .take-preview { position: sticky; top: var(--recorder-top); z-index: 3; padding-block: 4px; background: var(--surface-solid); }
 .take-preview-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-bottom: 4px; font-size: 12px; overflow-wrap: anywhere; }
 .take-preview-label b { font-variant-numeric: tabular-nums; }
 .take-preview-ruler, .take-preview-measures { display: flex; }
@@ -73,7 +73,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   flex-direction: column;
   width: 58px;
   flex: none;
-  background: var(--surface-2);
+  /* Opaque : le clavier collé à gauche ne doit pas laisser voir la grille qui défile dessous. */
+  background: var(--surface-solid);
   border-right: 1px solid var(--line-strong);
 }
 
@@ -83,14 +84,15 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   padding: 0 6px;
   border-radius: 0;
   border: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--text-soft);
+  border-bottom: 1px solid #4a3324;
+  /* Même ivoire chaud que le clavier du jeu en direct, moins éblouissant sur le thème sombre. */
+  background: linear-gradient(90deg, #b89c7c, #d9c6ad);
   color: var(--accent-ink);
   font-size: 10px;
   text-align: right;
 }
 
-.key.black { background: var(--surface-3); color: var(--text-soft); }
+.key.black { background: linear-gradient(90deg, #090504, #2a1c13); color: var(--text-soft); border-bottom-color: #000; }
 .key.c-key { font-weight: 800; }
 .key:focus-visible { outline-offset: -3px; }
 

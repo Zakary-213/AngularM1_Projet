@@ -47,7 +47,9 @@
 .timeline-ruler .ruler-mark { justify-self: start; padding-right: 4px; }
 .track-rename-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .track-rename-form input { min-width: 0; max-width: 100%; }
-.track-label .instrument-track-name { max-width: calc(100% - 14px); overflow-wrap: anywhere; padding: 4px 6px; text-align: left; }
+/* Le nom renommable reste un vrai bouton, mais s'affiche comme le titre des autres pistes. */
+.track-label .instrument-track-name { max-width: calc(100% - 14px); min-height: 0; overflow-wrap: anywhere; padding: 0 2px; text-align: left; background: none; border-color: transparent; border-radius: 4px; box-shadow: none; color: var(--text); font: 600 13px/1.3 inherit; font-family: inherit; text-transform: none; letter-spacing: 0; }
+.track-label .instrument-track-name:hover { text-decoration: underline; text-decoration-color: var(--accent); }
 app-export-panel:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .muted { color: var(--muted); }
 

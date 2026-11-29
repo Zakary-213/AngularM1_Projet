@@ -523,7 +523,7 @@ small { font-size: 12px; }
 .timeline-inner { min-width: 680px; }
 .timeline-ruler {
   display: grid;
-  grid-template-columns: 170px repeat(8, 1fr);
+  grid-template-columns: 190px repeat(8, 1fr);
   align-items: center;
   height: 36px;
   background: rgb(0 0 0 / 0.25);
@@ -532,11 +532,12 @@ small { font-size: 12px; }
   font: 11px var(--mono);
 }
 .timeline-ruler > span:first-child { padding-left: 14px; font-size: 11px; letter-spacing: 0.08em; }
-.timeline-row { display: flex; height: 84px; border-bottom: 1px solid var(--line); }
+/* Hauteur minimale seulement : la ligne grandit avec son en-tête ou un champ d'import, sans chevaucher la suivante. */
+.timeline-row { display: flex; min-height: 92px; border-bottom: 1px solid var(--line); }
 .track-label {
   position: relative;
   flex: none;
-  width: 170px;
+  width: 190px;
   padding: 10px 12px;
   border-right: 1px solid var(--line);
   background: rgb(255 255 255 / 0.025);
@@ -544,7 +545,7 @@ small { font-size: 12px; }
 .track-label > span { margin-right: 6px; font-size: 11px; }
 .track-label b { font-size: 13px; font-weight: 600; }
 .track-label small { display: block; margin: 4px 0 0 17px; color: var(--muted); font-size: 11px; }
-.track-label > div { display: flex; gap: 6px; margin: 6px 0 0 17px; }
+.track-label > div { display: flex; gap: 6px; margin: 2px 0 0 17px; }
 .track-label button {
   min-height: 26px;
   min-width: 28px;

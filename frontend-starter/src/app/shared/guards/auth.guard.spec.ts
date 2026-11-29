@@ -16,13 +16,13 @@ describe('authGuard', () => {
   });
 
   it('redirige vers /login en mémorisant la page demandée', () => {
-    const result = run('/tracks?page=2') as UrlTree;
-    expect(TestBed.inject(Router).serializeUrl(result)).toBe('/login?returnUrl=%2Ftracks%3Fpage%3D2');
+    const result = run('/projects?page=2') as UrlTree;
+    expect(TestBed.inject(Router).serializeUrl(result)).toBe('/login?returnUrl=%2Fprojects%3Fpage%3D2');
   });
 
   it('laisse passer un utilisateur avec token', () => {
     TestBed.inject(AuthService).token.set('jwt');
-    expect(run('/tracks')).toBe(true);
+    expect(run('/projects')).toBe(true);
   });
 
   it('renvoie un utilisateur déjà connecté hors des pages de connexion', () => {

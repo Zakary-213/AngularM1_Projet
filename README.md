@@ -194,7 +194,7 @@ Chaque projet porte une **révision** : une sauvegarde partie d'une version dép
 | 🧪 | **Livraison** | Tests de bout en bout et démonstration | 🚧 M11 ([#17](https://github.com/Zakary-213/AngularM1_Projet/issues/17)) |
 
 <details>
-<summary><b>📖 Glossaire du studio</b> — les mots de l'interface et leur équivalent technique</summary>
+<summary><b>📖 Glossaire du studio</b> - les mots de l'interface et leur équivalent technique</summary>
 
 <br/>
 
@@ -667,7 +667,7 @@ Ouvrir **http://localhost:4200**. Le proxy ([`proxy.conf.json`](frontend-starter
 ## Contrat d'API
 
 <details>
-<summary><b>📡 Toutes les routes de l'API</b> — méthodes, corps, réponses et erreurs</summary>
+<summary><b>📡 Toutes les routes de l'API</b> - méthodes, corps, réponses et erreurs</summary>
 
 <br/>
 
@@ -783,7 +783,7 @@ flowchart LR
     class DONE ember
 ```
 
-- **Kanban GitHub Projects** « Zakat Record — Kanban » : une issue par mission (M0 → M12) ou par correction, avec tâches à cocher et critère de validation.
+- **Kanban GitHub Projects** « Zakat Record - Kanban » : une issue par mission (M0 → M12) ou par correction, avec tâches à cocher et critère de validation.
 - **Labels** par type (fonctionnalité, bug, documentation, test, prototype, design, IA), par priorité et par zone (frontend, backend, audio).
 - **Branches** : une par issue (`feat/…`, `fix/…`, `docs/…`), fusion par pull request après CI verte. Commits conventionnels (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`).
 - **Prototypes d'abord** pour les risques audio (synchronisation, correction vocale, export), puis intégration par petites fonctionnalités utilisables.
@@ -824,7 +824,7 @@ Le déroulé du projet, mission par mission, est retracé dans le [journal de d�
 
 <div align="center">
 
-**ZAKAT RECORD<span>.</span>** — Vos idées. Votre son. Votre studio.
+**ZAKAT RECORD<span>.</span>** - Vos idées. Votre son. Votre studio.
 
 Réalisé par **Zakary Hamadouche** et **Akramat Ozdoev**
 

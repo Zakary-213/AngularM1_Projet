@@ -47,13 +47,14 @@ Réalisé par **Zakary Hamadouche** et **Akramat Ozdoev**<br/>
 
 <div align="center">
 
-<!-- Remplacer LIEN_DE_LA_VIDEO par l'URL de la vidéo (YouTube, Drive…) dans les deux liens ci-dessous. -->
+[![Regarder la vidéo de démonstration](docs/captures/video-demo.jpg)](https://github.com/Zakary-213/AngularM1_Projet/releases/download/demo-video/zakat-record-demo.mp4)
 
-### [▶ Regarder la démonstration complète](LIEN_DE_LA_VIDEO)
+### [▶ Regarder la démonstration complète (7 min 42)](https://github.com/Zakary-213/AngularM1_Projet/releases/download/demo-video/zakat-record-demo.mp4)
 
-[![Regarder la vidéo de démonstration](https://img.shields.io/badge/▶_Lancer_la_vidéo-Zakat_Record-ff8a3d?style=for-the-badge&labelColor=2a1608)](LIEN_DE_LA_VIDEO)
+[![Lancer la vidéo](https://img.shields.io/badge/▶_Lancer_la_vidéo-Zakat_Record-ff8a3d?style=for-the-badge&labelColor=2a1608)](https://github.com/Zakary-213/AngularM1_Projet/releases/download/demo-video/zakat-record-demo.mp4)
+[![Page de la release](https://img.shields.io/badge/Release-demo--video-2a1608?style=for-the-badge&labelColor=050505)](https://github.com/Zakary-213/AngularM1_Projet/releases/tag/demo-video)
 
-*Parcours montré : création d'une prod, enregistrement d'une voix, correction vocale, paroles générées par IA, mixage, export WAV et publication.*
+*Parcours montré : accueil en 3D, création du compte, nouvelle prod (batterie, carrousel d'instruments, éditeur de notes, jeu en direct), arrangement, import d'une instrumentale, enregistrement et correction vocale, assistant paroles, mixage, export WAV, publication et bibliothèque.*
 
 </div>
 

@@ -5,6 +5,12 @@
 
 Choix techniques, fonctionnalités réalisées, tests exécutés et limites, mission par mission.
 
+### 30 novembre 2026 — Vidéo de démonstration (#105)
+
+- Vidéo de 7 min 42 en 1080p, tournée sur l'application réelle avec un compte de démonstration : accueil 3D, compte, création d'une prod, instruments, arrangement, prise et correction vocale, assistant paroles, mixage, export WAV, publication et bibliothèque. Le montage ajoute des chapitres, des sous-titres, des flèches et des zooms aux couleurs de la charte ; on entend les sons de l'application, sans musique de fond.
+- La vidéo (97 Mo) est publiée comme fichier de la release GitHub [`demo-video`](https://github.com/Zakary-213/AngularM1_Projet/releases/tag/demo-video) plutôt que versionnée dans Git. Le README la présente avec une miniature cliquable ([`docs/captures/video-demo.jpg`](captures/video-demo.jpg)).
+- La publication de test créée pendant le tournage a été retirée.
+
 ### 29 novembre 2026 — Refonte visuelle « Braise cinématique » (#63)
 
 - Quatre directions de maquettes ont été comparées ; l’équipe a retenu **Braise cinématique**, qui étend à tout le site le halo orangé de l’animation 3D de l’accueil. Les couleurs viennent de la scène : nuit `#050505`, braise `#2a1608`, lampe et ruban LED `#ffb070`, ampoule `#ffd29a`, accent `#ff8a3d`.
